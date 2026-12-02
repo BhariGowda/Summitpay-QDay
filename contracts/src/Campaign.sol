@@ -55,7 +55,11 @@ contract Campaign is ReentrancyGuard {
     mapping(uint256 id => mapping(address backer => uint256)) public pledgeOf;
 
     event CampaignCreated(
-        uint256 indexed id, address indexed creator, address indexed beneficiary, uint256 goal, uint64 deadline
+        uint256 indexed id,
+        address indexed creator,
+        address indexed beneficiary,
+        uint256 goal,
+        uint64 deadline
     );
     event Pledged(uint256 indexed id, address indexed backer, uint256 amount, uint256 totalPledged);
     event Withdrawn(uint256 indexed id, address indexed beneficiary, uint256 amount);
@@ -85,7 +89,10 @@ contract Campaign is ReentrancyGuard {
     ///         while `block.timestamp < deadline`, settlement is possible from `deadline` on.
     /// @return id The new campaign's id. Read it from the return value or the `CampaignCreated`
     ///         event; do not predict it, another creation can land first.
-    function createCampaign(uint256 goal, uint64 deadline, address beneficiary) external returns (uint256 id) {
+    function createCampaign(uint256 goal, uint64 deadline, address beneficiary)
+        external
+        returns (uint256 id)
+    {
         if (goal == 0) revert ZeroGoal();
         if (beneficiary == address(0)) revert ZeroAddress();
         if (deadline <= block.timestamp || deadline > block.timestamp + MAX_DURATION) {
@@ -109,9 +116,10 @@ contract Campaign is ReentrancyGuard {
 
     /// @notice Pledge with an EIP-3009 `ReceiveWithAuthorization` signed by `from`. Anyone can
     ///         submit it (a relayer pays the gas); the pledge is always credited to `from`.
-    /// @param salt Any value the backer picks, unique per pledge. The EIP-3009 nonce `from` must
-    ///        sign is `authorizationNonce(id, salt)`, which ties the signature to this contract and
-    ///        to campaign `id`. Replaying it for another campaign fails the signature check.
+    /// @param salt Any value the backer picks, unique per pledge. The caller never supplies the
+    ///        EIP-3009 nonce: this contract derives it as `authorizationNonce(id, from, amount, salt)`
+    ///        and passes that to the token. A signature made for campaign A therefore fails
+    ///        signature recovery if submitted for campaign B (or another chain or deployment).
     /// @dev `receiveWithAuthorization` only lets the payee (`to`, which must be this contract)
     ///      redeem the signature, so it can't be front-run into a plain transfer.
     function pledgeWithAuthorization(
@@ -127,12 +135,20 @@ contract Campaign is ReentrancyGuard {
     ) external nonReentrant {
         if (from == address(0)) revert ZeroAddress();
         _recordPledge(id, from, amount);
-        _receive(from, amount, validAfter, validBefore, authorizationNonce(id, salt), v, r, s);
+        _receive(from, amount, validAfter, validBefore, authorizationNonce(id, from, amount, salt), v, r, s);
     }
 
-    /// @notice The EIP-3009 nonce a backer signs to pledge to campaign `id` through this contract.
-    function authorizationNonce(uint256 id, bytes32 salt) public view returns (bytes32) {
-        return keccak256(abi.encode(address(this), id, salt));
+    /// @notice The EIP-3009 nonce `from` signs to pledge `amount` to campaign `id` through this contract.
+    /// @dev Same idea as `Checkout.authorizationNonce`, extended. `address(this)` and `block.chainid`
+    ///      are already in tUSD8's EIP-712 domain, and `from`/`amount` already in the signed struct;
+    ///      repeating them here costs little and keeps the binding explicit if the token's domain
+    ///      handling ever differs.
+    function authorizationNonce(uint256 id, address from, uint256 amount, bytes32 salt)
+        public
+        view
+        returns (bytes32)
+    {
+        return keccak256(abi.encode(address(this), block.chainid, id, from, amount, salt));
     }
 
     // ---------------------------------------------------------------- settle
@@ -202,9 +218,8 @@ contract Campaign is ReentrancyGuard {
         bytes32 r,
         bytes32 s
     ) private {
-        IERC3009Receive(address(token)).receiveWithAuthorization(
-            from, address(this), amount, validAfter, validBefore, nonce, v, r, s
-        );
+        IERC3009Receive(address(token))
+            .receiveWithAuthorization(from, address(this), amount, validAfter, validBefore, nonce, v, r, s);
     }
 
     function _existing(uint256 id) private view returns (CampaignInfo storage c) {
