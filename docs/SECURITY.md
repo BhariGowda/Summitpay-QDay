@@ -1,0 +1,167 @@
+# Campaign security notes
+
+`contracts/src/Campaign.sol` is all-or-nothing crowdfunding settled in tUSD8
+(`0x456569838f1d43009A91ebA4263147Afd7233483`, Aevum testnet, chain 44005). This page covers
+two things: how it handles the weaknesses the starter kit README lists for `Checkout`, and what
+it does and does not protect against.
+
+## Rules the contract enforces
+
+- Anyone can open a campaign with `createCampaign(goal, deadline, beneficiary)`. The goal must be
+  above zero, the beneficiary must be set, and the deadline must fall within the next 365 days.
+  Terms can never change after creation. There is no cancel.
+- Pledges are accepted while `block.timestamp < deadline`, through `pledge` (approve first) or
+  `pledgeWithAuthorization` (EIP-3009, anyone may submit it). Pledges sit in the contract.
+- The outcome depends only on the state at the deadline: the campaign succeeded if and only if
+  `pledged >= goal`. Nothing can settle before the deadline, even if the goal is met early.
+  After the deadline no more pledges are accepted, and refunds do not reduce `pledged`, so the
+  outcome cannot change later.
+- Succeeded: only the beneficiary can call `withdraw`, once, and it receives the full `pledged`.
+- Failed: each backer calls `refund` and gets back exactly their own `pledgeOf[id][backer]`.
+  Nobody can refund on someone else's behalf, and nobody can take anyone else's refund.
+- There is no owner, admin, pause or upgrade in Campaign itself. Tokens leave only through
+  `withdraw` and `refund`.
+
+Implementation: checks, then effects, then interactions in every function that moves tokens;
+SafeERC20 for every transfer; OpenZeppelin `ReentrancyGuard` on every state-changing entry point
+except `createCampaign`, which makes no external call; custom errors; one event per state change
+(`CampaignCreated`, `Pledged`, `Withdrawn`, `Refunded`).
+
+The guard is OpenZeppelin v5.1.0's storage-based `ReentrancyGuard` (a `uint256 _status` slot),
+not `ReentrancyGuardTransient`. Aevum runs the Shanghai EVM, which has no `TSTORE`/`TLOAD`.
+`node tools/check-shanghai.mjs` passes on the compiled bytecode.
+
+## Checkout weaknesses from the kit README, and what Campaign does
+
+| Checkout weakness (kit README) | Campaign |
+|---|---|
+| **Anyone can pay any order, with any amount.** `pay(orderId, 1)` marks an order paid for dust, and front-running it makes the real buyer's transaction revert with `AlreadyPaid`. | There is no "paid once" state to squat. Pledges add up per `(campaign, backer)`, so a third party's pledge never blocks or replaces yours. Dust pledges are just small pledges the sender paid for. The contract holds the money and settles itself, so no off-chain code has to check amounts before acting. |
+| **You must check the amount (and payer), never `isPaid` alone.** The contract doesn't know prices. | The goal is stored on chain and compared on chain. `withdraw` and `refund` enforce the outcome themselves. Apps can read `isSuccessful(id)`, which is only true after the deadline. |
+| **Guessable order ids can be claimed in advance.** | Ids are assigned by the contract (`++campaignCount`), so nobody can create a campaign under an id of their choosing. They are predictable though: if someone else's creation lands first, yours gets the next id. Always read the id from the return value or the `CampaignCreated` event. Sign a gasless pledge only for a campaign that already exists and whose terms you have read on chain (see the threat model). |
+| **The merchant is fixed at deploy time.** | Each campaign has its own beneficiary, chosen at creation and immutable afterwards. Backers can see who will be paid before they pledge. |
+| **Tokens sent straight to the contract are stuck.** | Still true, on purpose. Campaign has no owner, so there is nobody who could be trusted to sweep. Tokens that arrive without a pledge never count toward any goal and are never paid out to anyone. See "Stranded funds" below. |
+
+Checkout already used `receiveWithAuthorization` and an on-chain derived nonce for its gasless
+path. Campaign keeps both ideas.
+
+## Gasless pledges
+
+The backer signs an EIP-3009 `ReceiveWithAuthorization` with `to` set to the Campaign contract and
+`nonce` set to:
+
+```
+authorizationNonce(id, from, amount, salt) = keccak256(abi.encode(address(this), block.chainid, id, from, amount, salt))
+```
+
+The caller passes `salt` (any value, unique per pledge), never the nonce. Campaign derives the
+nonce itself and hands it to `tUSD8.receiveWithAuthorization`. This is the same pattern as
+`Checkout.authorizationNonce(orderId)`, whose test `test_payWithAuthorization_signatureIsBoundToOrder`
+shows a signature for one order failing recovery when submitted for another. Here:
+
+- **Bound to the campaign.** Submitting a signature made for campaign A under campaign B changes
+  the derived nonce, so the token recovers a different signer and reverts with
+  `FiatTokenV2: invalid signature` (checked on the real token in the fork suite).
+- **Bound to this deployment and chain.** `address(this)` and `block.chainid` are already in
+  tUSD8's EIP-712 domain, and `from` and `amount` are already in the signed struct. Repeating them
+  in the nonce is redundant, cheap, and keeps the binding explicit.
+- **Cannot be front-run on the token.** `receiveWithAuthorization` requires `msg.sender == to`.
+  Someone who copies the signature from the mempool and calls the token directly gets
+  `FiatTokenV2: caller must be the payee`. Pointing `to` at themselves, or replaying the signature
+  through `transferWithAuthorization` to any address, fails recovery
+  (`FiatTokenV2: invalid signature`): `to` is in the signed struct, and the two functions use
+  different typehashes. The only thing an observer can do with the signature is submit it through
+  Campaign, which has exactly the effect the backer signed.
+- **Third-party submission is intended.** Any relayer may submit. The pledge is credited to the
+  signed `from`, for the signed amount, to the campaign in the nonce, and nothing else: the relayer
+  gets no pledge and no tokens (`test_pledgeWithAuth_relayerSubmitsAndBackerIsCredited`,
+  `test_fork_relayedPledgeCreditsExactlyTheSigner`).
+- **No replay.** tUSD8 marks each `(from, nonce)` used. A second pledge needs a new salt.
+
+## Threat model
+
+**Assets.** tUSD8 held by Campaign for open campaigns, unclaimed refunds of failed campaigns, and
+unwithdrawn funds of successful ones.
+
+**Actors and what they can do.**
+
+| Actor | Trusted for | Cannot |
+|---|---|---|
+| Backer | Their own pledges and refund | Touch anyone else's pledge or refund; refund a successful campaign; pledge after the deadline |
+| Beneficiary | Calling `withdraw` once after a successful deadline | Withdraw early, twice, or from a failed campaign or another campaign |
+| Creator | Choosing terms once | Change terms, cancel, or withdraw (unless also the beneficiary) |
+| Relayer | Nothing. Liveness only | Change amount, backer or campaign; take funds; redeem the signature anywhere but Campaign |
+| Mempool observer / MEV | Nothing | Redirect a captured authorization; block a pledge by front-running (no "already paid" state) |
+| tUSD8 issuer (token owner, pauser, blacklister) | Everything about the token | Nothing is enforceable against it; see below |
+
+**Threats and mitigations.**
+
+- *Reentrancy through the token.* tUSD8 has no transfer hooks, but Campaign does not rely on that:
+  state is updated before every transfer and every external entry point is `nonReentrant`. A
+  hostile token that calls back into `refund` or `withdraw` from inside `transfer` reverts with
+  `ReentrancyGuardReentrantCall` (`test_reentrancy_*`).
+- *Double payout.* `withdraw` sets `withdrawn` before transferring; `refund` zeroes the backer's
+  pledge before transferring. Success and failure are mutually exclusive by construction
+  (`pledged >= goal` versus `pledged < goal` on a value frozen at the deadline). The invariant
+  suite checks that no campaign is both withdrawn and refunded.
+- *Cross-campaign drain.* `withdraw` pays out `pledged` for that campaign only, and refunds read
+  per-campaign balances. Invariant: the sum of what every campaign still owes equals pledges minus
+  refunds minus withdrawals exactly, and the token balance is at least that.
+- *Deadline typos.* A deadline in milliseconds (JavaScript's `Date.now()`) would lock pledges for
+  tens of thousands of years. Deadlines more than 365 days out revert with `InvalidDeadline`.
+- *Timestamp manipulation.* Block producers can skew `block.timestamp` by a few seconds. A pledge
+  submitted in the last seconds before the deadline can land on either side. Do not pledge at the
+  last moment.
+
+## Known limitations
+
+- **Stranded funds.** Tokens can reach Campaign without a recorded pledge: a plain `transfer`, or a
+  backer who signs the wrong EIP-3009 type (`TransferWithAuthorization` with `to` = Campaign).
+  Anyone holding such a signature can submit it straight to the token; the funds can only go to
+  the signed `to`, so the submitter gains nothing, but no pledge is credited and the backer cannot
+  refund it. This is a griefing risk for wallets or frontends that build the wrong message, not a
+  way to steal. Those tokens stay in the contract forever: they never count toward a goal, are
+  never paid out, and do not affect anyone's refund or withdrawal. Accounting is kept separately
+  from the raw balance, so the invariant is `balance >= pledges - refunds - withdrawals`, with
+  the surplus equal to exactly what was stranded (`invariant_surplusIsExactlyStranded`). Frontends
+  must sign `ReceiveWithAuthorization`, never `TransferWithAuthorization`.
+- **The token issuer can freeze settlement.** Checked on chain: tUSD8 is an upgradeable proxy
+  (EIP-1967 implementation slot points at `0xd6be708f41b07b2f4a7b48889b8e16626e317597`) with
+  `pause()` and `blacklist()`. Owner, pauser and blacklister are all
+  `0x94ef5dB164e7BBf4149e298c5588C035Ea8E9C05`. While paused, `refund` and `withdraw` revert with
+  `Pausable: paused` and resume after unpause (`test_fork_pausedTokenDelaysSettlement`). A
+  blacklisted backer cannot receive a refund, but other backers are unaffected because refunds are
+  pulled one at a time (`test_fork_blacklistedBackerOnlyBlocksThemselves`). A blacklisted
+  beneficiary of a successful campaign means those funds cannot leave: there is no fallback to
+  refunds once a campaign succeeds. An upgrade could change the token's behaviour entirely.
+- **Only plain ERC-20 behaviour is supported.** Campaign records the requested amount, not a
+  balance difference. If tUSD8 were ever upgraded to charge a transfer fee or rebase, recorded
+  pledges would exceed the balance and the last withdrawals or refunds would revert.
+- **The beneficiary must be able to call `withdraw`.** A contract beneficiary without a way to
+  make that call leaves successful funds stuck. Only the beneficiary can trigger the payout; this
+  is deliberate (it matches the spec) and costs liveness if the beneficiary key is lost.
+- **No cancel, no early exit.** Creators cannot cancel, and backers cannot take a pledge back
+  before the deadline. Funds can be locked for up to 365 days.
+- **All-or-nothing self-funding.** A beneficiary can pledge the shortfall to reach the goal and
+  collect everyone's pledges along with their own. That is inherent to all-or-nothing
+  crowdfunding. Backers should judge campaigns by who the beneficiary is.
+- **Predictable ids.** See the table above. A frontend that pre-computes the next id and collects
+  signatures before the creation transaction lands could have those signatures used on a campaign
+  someone else created under that id. Create first, then collect signatures.
+- **Relayers can delay or drop.** A relayer can sit on a signature until it expires or until the
+  deadline passes (then `CampaignEnded`). It cannot change it. Backers bound this with
+  `validBefore`, and can cancel an unused authorization on the token themselves.
+- **Smart contract wallets.** Campaign calls the `(v, r, s)` form of `receiveWithAuthorization`.
+  Whether tUSD8 accepts ERC-1271 signatures through that form was not tested here.
+
+## What was verified, and how
+
+- Unit and fuzz tests on `MockUSD8`: `contracts/test/Campaign.t.sol` (every function and revert,
+  deadline boundaries, signature binding, front-running, reentrancy, stranded funds, outcome
+  frozen at the deadline).
+- Invariant tests: `contracts/test/CampaignInvariant.t.sol`. A handler drives random create,
+  pledge, gasless pledge, time warps, withdraw, refund, plain transfers and wrongly typed
+  `transferWithAuthorization`. Settlement paths were confirmed to be reached during fuzzing.
+- Fork tests against the real tUSD8: `contracts/test/fork/CampaignFork.t.sol`, run with
+  `forge test --match-path 'test/fork/*' --fork-url aevum`. Revert strings in these tests are the
+  token's actual messages, captured from the fork.
+- Not done: an external audit, formal verification, or a deployment.
