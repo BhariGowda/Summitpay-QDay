@@ -7,8 +7,199 @@
     "address": "0x456569838f1d43009A91ebA4263147Afd7233483",
     "decimals": 6
   },
-  "campaigns": {},
-  "transactions": [],
+  "campaigns": {
+    "A": {
+      "id": "1",
+      "goal": "1000000",
+      "goalTusd8": "1",
+      "deadline": "1796462703",
+      "deadlineIso": "2026-12-05T09:25:03.000Z",
+      "beneficiary": "0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE",
+      "createTx": "0x72bd93448778a009e43873fe057d823dab4be098ee3eaa771ad003e4297d4079",
+      "gasless": {
+        "backer": "0x07348051Aa51b91219278de166E8294d84712a1d",
+        "amount": "500000",
+        "salt": "0xa8643bc2247b902e2c686bed117710c0526bc206b1e6ec32f5875a343883fc1d",
+        "authorizationNonce": "0x14b031258bdeb76be9d7829c14ebaff53836d6ef4c96b4447d7a72113b1ea63b",
+        "validAfter": "0",
+        "validBefore": "1796463026",
+        "relayer": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617"
+      }
+    },
+    "B": {
+      "id": "2",
+      "goal": "3000000",
+      "goalTusd8": "3",
+      "deadline": "1796462709",
+      "deadlineIso": "2026-12-05T09:25:09.000Z",
+      "beneficiary": "0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE",
+      "createTx": "0xdf8d814dc75ac22e25e12ce2aa3ec9f98c34de85e47c95110809f55622fc8d5b"
+    }
+  },
+  "transactions": [
+    {
+      "key": "gas-backer1",
+      "label": "Send backer1 0.02 tQDAY for gas",
+      "hash": "0x466184b9ce5917dacaebf6f6a225fa7485c5c56de1bcc5db520c0fb42ea88274",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "4929161",
+      "gasUsed": "21000",
+      "explorer": "https://explorer-test.qday.info/tx/0x466184b9ce5917dacaebf6f6a225fa7485c5c56de1bcc5db520c0fb42ea88274"
+    },
+    {
+      "key": "gas-backer3",
+      "label": "Send backer3 0.02 tQDAY for gas",
+      "hash": "0x63455fc55766f7f8980b676570b4db02d8293cd4821a9fccea4f27f2fad748a6",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "4929167",
+      "gasUsed": "21000",
+      "explorer": "https://explorer-test.qday.info/tx/0x63455fc55766f7f8980b676570b4db02d8293cd4821a9fccea4f27f2fad748a6"
+    },
+    {
+      "key": "gas-beneficiary",
+      "label": "Send beneficiary 0.02 tQDAY for gas",
+      "hash": "0xae25991cd2a70a9df738a89d4812c3b2e7c1bcec4ba6d2d96756521f1c52b906",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "4929173",
+      "gasUsed": "21000",
+      "explorer": "https://explorer-test.qday.info/tx/0xae25991cd2a70a9df738a89d4812c3b2e7c1bcec4ba6d2d96756521f1c52b906"
+    },
+    {
+      "key": "tusd8-backer1",
+      "label": "Send backer1 1 tUSD8",
+      "hash": "0xf26edb9ab7d8a44c6da6b148cbdce91231d82e9f568cff83d94bc55ec459af09",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "4929178",
+      "gasUsed": "62383",
+      "explorer": "https://explorer-test.qday.info/tx/0xf26edb9ab7d8a44c6da6b148cbdce91231d82e9f568cff83d94bc55ec459af09"
+    },
+    {
+      "key": "tusd8-backer2",
+      "label": "Send backer2 0.5 tUSD8",
+      "hash": "0x71f3feaa546ddcd612265c4985cd5f753bdb9024e1fcde1dfa8e703608f44dcb",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "4929184",
+      "gasUsed": "62383",
+      "explorer": "https://explorer-test.qday.info/tx/0x71f3feaa546ddcd612265c4985cd5f753bdb9024e1fcde1dfa8e703608f44dcb"
+    },
+    {
+      "key": "tusd8-backer3",
+      "label": "Send backer3 0.4 tUSD8",
+      "hash": "0xa28718159fec4801dbed7ec452306277b4de7bf76c73e647bcc6bf633ddc10d6",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "4929190",
+      "gasUsed": "62383",
+      "explorer": "https://explorer-test.qday.info/tx/0xa28718159fec4801dbed7ec452306277b4de7bf76c73e647bcc6bf633ddc10d6"
+    },
+    {
+      "key": "create-A",
+      "label": "Create campaign A: goal 1 tUSD8, deadline 2026-12-05T09:25:03.000Z",
+      "hash": "0x72bd93448778a009e43873fe057d823dab4be098ee3eaa771ad003e4297d4079",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "4929196",
+      "gasUsed": "93885",
+      "explorer": "https://explorer-test.qday.info/tx/0x72bd93448778a009e43873fe057d823dab4be098ee3eaa771ad003e4297d4079"
+    },
+    {
+      "key": "create-B",
+      "label": "Create campaign B: goal 3 tUSD8, deadline 2026-12-05T09:25:09.000Z",
+      "hash": "0xdf8d814dc75ac22e25e12ce2aa3ec9f98c34de85e47c95110809f55622fc8d5b",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "4929201",
+      "gasUsed": "76785",
+      "explorer": "https://explorer-test.qday.info/tx/0xdf8d814dc75ac22e25e12ce2aa3ec9f98c34de85e47c95110809f55622fc8d5b"
+    },
+    {
+      "key": "approve-A-backer1",
+      "label": "backer1 approves 0.6 tUSD8 to Campaign",
+      "hash": "0x0342561459da56837d17f151725ebc6a4487287f27bd45c74cfbd59c23caca48",
+      "from": "0x5be1b40C3B74E461e150abA88Ea02D5c10Ffcb1d",
+      "block": "4929207",
+      "gasUsed": "55580",
+      "explorer": "https://explorer-test.qday.info/tx/0x0342561459da56837d17f151725ebc6a4487287f27bd45c74cfbd59c23caca48"
+    },
+    {
+      "key": "pledge-A-backer1",
+      "label": "backer1 pledges 0.6 tUSD8 to campaign A (#1)",
+      "hash": "0x86d7e7627afed587d5d6f756eb8b12b6cb6181029f1dfd5578c7653176ad33b4",
+      "from": "0x5be1b40C3B74E461e150abA88Ea02D5c10Ffcb1d",
+      "block": "4929212",
+      "gasUsed": "118246",
+      "explorer": "https://explorer-test.qday.info/tx/0x86d7e7627afed587d5d6f756eb8b12b6cb6181029f1dfd5578c7653176ad33b4"
+    },
+    {
+      "key": "pledge-A-backer2-gasless",
+      "label": "Deployer relays backer2's signed 0.5 tUSD8 pledge to campaign A (#1)",
+      "hash": "0xc7da63442330c8c65e6bcc6b04df46dc6a59bfda5c4cd04ba3906bcd8a5d4614",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "4929219",
+      "gasUsed": "119628",
+      "explorer": "https://explorer-test.qday.info/tx/0xc7da63442330c8c65e6bcc6b04df46dc6a59bfda5c4cd04ba3906bcd8a5d4614"
+    },
+    {
+      "key": "approve-B-backer1",
+      "label": "backer1 approves 0.4 tUSD8 to Campaign",
+      "hash": "0x7d6b79bddff6fdcba73f6916dec8b355ab1a78de3d6c0232e29d7593008487fc",
+      "from": "0x5be1b40C3B74E461e150abA88Ea02D5c10Ffcb1d",
+      "block": "4929225",
+      "gasUsed": "55580",
+      "explorer": "https://explorer-test.qday.info/tx/0x7d6b79bddff6fdcba73f6916dec8b355ab1a78de3d6c0232e29d7593008487fc"
+    },
+    {
+      "key": "pledge-B-backer1",
+      "label": "backer1 pledges 0.4 tUSD8 to campaign B (#2)",
+      "hash": "0x55deed89de67bfd3ba5c546fc79b81aff9e12063da1d306932bffe6aa7a8ed82",
+      "from": "0x5be1b40C3B74E461e150abA88Ea02D5c10Ffcb1d",
+      "block": "4929232",
+      "gasUsed": "96346",
+      "explorer": "https://explorer-test.qday.info/tx/0x55deed89de67bfd3ba5c546fc79b81aff9e12063da1d306932bffe6aa7a8ed82"
+    },
+    {
+      "key": "approve-B-backer3",
+      "label": "backer3 approves 0.4 tUSD8 to Campaign",
+      "hash": "0x7513b8218b371c554cedfd1e9334d72925ae2baa7b82da676f53289e3bde7766",
+      "from": "0x8FB119Bf2Da0D96eAaD6Ad96AD12cae10FEC241b",
+      "block": "4929237",
+      "gasUsed": "55580",
+      "explorer": "https://explorer-test.qday.info/tx/0x7513b8218b371c554cedfd1e9334d72925ae2baa7b82da676f53289e3bde7766"
+    },
+    {
+      "key": "pledge-B-backer3",
+      "label": "backer3 pledges 0.4 tUSD8 to campaign B (#2)",
+      "hash": "0x70f6fb11d4340d0c11946fdc3fcbefce574ae11e4323dd5fbd2ab1c70192b164",
+      "from": "0x8FB119Bf2Da0D96eAaD6Ad96AD12cae10FEC241b",
+      "block": "4929243",
+      "gasUsed": "79246",
+      "explorer": "https://explorer-test.qday.info/tx/0x70f6fb11d4340d0c11946fdc3fcbefce574ae11e4323dd5fbd2ab1c70192b164"
+    },
+    {
+      "key": "withdraw-A",
+      "label": "Beneficiary withdraws 1.1 tUSD8 from campaign A (#1)",
+      "hash": "0x9b5d6179557b78bffc52c2d9bb9b829edfef6f2a0713f96770ac034c6bb855bb",
+      "from": "0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE",
+      "block": "4929796",
+      "gasUsed": "79543",
+      "explorer": "https://explorer-test.qday.info/tx/0x9b5d6179557b78bffc52c2d9bb9b829edfef6f2a0713f96770ac034c6bb855bb"
+    },
+    {
+      "key": "refund-B-backer1",
+      "label": "backer1 takes a refund of 0.4 tUSD8 from campaign B (#2)",
+      "hash": "0x97a65753309eba8f9bbc820ec03f9148f8e312f028764ae5ec56658f2d2cfbcb",
+      "from": "0x5be1b40C3B74E461e150abA88Ea02D5c10Ffcb1d",
+      "block": "4929801",
+      "gasUsed": "76584",
+      "explorer": "https://explorer-test.qday.info/tx/0x97a65753309eba8f9bbc820ec03f9148f8e312f028764ae5ec56658f2d2cfbcb"
+    },
+    {
+      "key": "refund-B-backer3",
+      "label": "backer3 takes a refund of 0.4 tUSD8 from campaign B (#2)",
+      "hash": "0x4a4febbfb2b5080ddf1eed0ff52514225c3488571b82c6acfa9629f458b5dd49",
+      "from": "0x8FB119Bf2Da0D96eAaD6Ad96AD12cae10FEC241b",
+      "block": "4929806",
+      "gasUsed": "71784",
+      "explorer": "https://explorer-test.qday.info/tx/0x4a4febbfb2b5080ddf1eed0ff52514225c3488571b82c6acfa9629f458b5dd49"
+    }
+  ],
   "contract": {
     "name": "Campaign",
     "address": "0x69C55160949e1A3F3D343f1d56ea488486Eba5c4",
@@ -20,5 +211,82 @@
     "deployCommitDirty": false,
     "sourceVerifiedOnExplorer": false,
     "note": "Explorer source verification is not available on Aevum testnet yet. Source: contracts/src/Campaign.sol at deployCommit."
+  },
+  "wallets": {
+    "deployer": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+    "backer1": "0x5be1b40C3B74E461e150abA88Ea02D5c10Ffcb1d",
+    "backer2": "0x07348051Aa51b91219278de166E8294d84712a1d",
+    "backer3": "0x8FB119Bf2Da0D96eAaD6Ad96AD12cae10FEC241b",
+    "beneficiary": "0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE"
+  },
+  "final": {
+    "checkedAtBlock": "4929814",
+    "checkedAtIso": "2026-12-05T09:25:32.000Z",
+    "globalCounters": "none: Campaign.sol has no global totals, so these are summed from events and per-campaign state",
+    "campaignCount": "2",
+    "campaigns": {
+      "1": {
+        "goal": "1",
+        "deadline": "1796462703",
+        "deadlineIso": "2026-12-05T09:25:03.000Z",
+        "beneficiary": "0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE",
+        "pledged": "1.1",
+        "withdrawn": true,
+        "refunded": "0",
+        "outcome": "successful",
+        "outstanding": "0"
+      },
+      "2": {
+        "goal": "3",
+        "deadline": "1796462709",
+        "deadlineIso": "2026-12-05T09:25:09.000Z",
+        "beneficiary": "0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE",
+        "pledged": "0.8",
+        "withdrawn": false,
+        "refunded": "0.8",
+        "outcome": "failed",
+        "outstanding": "0"
+      }
+    },
+    "accounting": {
+      "totalPledged": "1.9",
+      "totalWithdrawnByBeneficiaries": "1.1",
+      "totalRefunded": "0.8",
+      "outstandingLiabilities": "0",
+      "contractTokenBalance": "0",
+      "surplus": "0"
+    },
+    "wallets": {
+      "deployer": {
+        "address": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+        "tQDAY": "0.938646383",
+        "tUSD8": "3.1",
+        "nonce": 10
+      },
+      "backer1": {
+        "address": "0x5be1b40C3B74E461e150abA88Ea02D5c10Ffcb1d",
+        "tQDAY": "0.019597664",
+        "tUSD8": "0.4",
+        "nonce": 5
+      },
+      "backer2": {
+        "address": "0x07348051Aa51b91219278de166E8294d84712a1d",
+        "tQDAY": "0",
+        "tUSD8": "0",
+        "nonce": 0
+      },
+      "backer3": {
+        "address": "0x8FB119Bf2Da0D96eAaD6Ad96AD12cae10FEC241b",
+        "tQDAY": "0.01979339",
+        "tUSD8": "0.4",
+        "nonce": 3
+      },
+      "beneficiary": {
+        "address": "0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE",
+        "tQDAY": "0.019920457",
+        "tUSD8": "1.1",
+        "nonce": 1
+      }
+    }
   }
 }
