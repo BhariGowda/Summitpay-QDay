@@ -1,0 +1,24 @@
+{
+  "network": "QDay Aevum Testnet",
+  "chainId": 44005,
+  "explorer": "https://explorer-test.qday.info",
+  "token": {
+    "symbol": "tUSD8",
+    "address": "0x456569838f1d43009A91ebA4263147Afd7233483",
+    "decimals": 6
+  },
+  "campaigns": {},
+  "transactions": [],
+  "contract": {
+    "name": "Campaign",
+    "address": "0x69C55160949e1A3F3D343f1d56ea488486Eba5c4",
+    "explorer": "https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4",
+    "deployTx": "0xb59e0baeaf493401247cd2a49dc916ea16cb1a71e6798f0c9e9a6df74384b207",
+    "deployTxExplorer": "https://explorer-test.qday.info/tx/0xb59e0baeaf493401247cd2a49dc916ea16cb1a71e6798f0c9e9a6df74384b207",
+    "deployBlock": "4929124",
+    "deployCommit": "a0b852d95829beb608766c734b8799c8524ce4a7",
+    "deployCommitDirty": false,
+    "sourceVerifiedOnExplorer": false,
+    "note": "Explorer source verification is not available on Aevum testnet yet. Source: contracts/src/Campaign.sol at deployCommit."
+  }
+}

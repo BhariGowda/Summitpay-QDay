@@ -37,6 +37,7 @@ import {
   formatEther,
   formatUnits,
   getAbiItem,
+  getAddress,
   http,
   keccak256,
   parseEther,
@@ -326,8 +327,8 @@ async function recordDeploy() {
   check(receipt.status === "success", `deploy tx ${hash} has status ${receipt.status}`);
   check(castReceiptStatus(hash) === "0x1", `cast receipt for ${hash} is not status 1`);
   check(receipt.from.toLowerCase() === DEPLOYER.toLowerCase(), `deploy tx came from ${receipt.from}, not the deployer`);
-  const address = receipt.contractAddress;
-  check(address, `deploy tx ${hash} created no contract`);
+  check(receipt.contractAddress, `deploy tx ${hash} created no contract`);
+  const address = getAddress(receipt.contractAddress);
 
   const code = await client.getCode({ address });
   check(code && code.length > 2, `no code at ${address}`);
