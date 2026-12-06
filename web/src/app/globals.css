@@ -274,3 +274,33 @@ dl.faq dd { margin: 0; color: var(--text-2); line-height: 1.65; }
   content: ""; position: absolute; left: 0; top: 0.3em; width: 14px; height: 14px;
   border: 1.5px solid var(--text-faint); border-radius: 4px;
 }
+
+/* ---------- campaigns ---------- */
+.status-pill.info { background: var(--accent-soft); color: var(--accent-text); }
+.status-pill.bad { background: var(--bad-chip); color: var(--bad); }
+.status-pill.muted { background: var(--surface-2); color: var(--text-muted); }
+.campaign-list { display: flex; flex-direction: column; }
+.campaign-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; padding: 18px 20px; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.campaign-row:first-child { border-top: 0; }
+.campaign-row:hover { background: var(--surface-2); color: var(--text); }
+.campaign-row-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.campaign-row-top h3 { font-size: 16px; font-weight: 600; }
+.campaign-row-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--text-muted); }
+.campaign-row-meta strong { color: var(--text-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.campaign-row-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 6px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.campaign-row .progress { grid-column: 1 / -1; }
+.progress > span.good { background: var(--good); }
+.progress > span.bad { background: var(--bad); }
+.form { display: flex; flex-direction: column; gap: 16px; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.form .hint { font-weight: 400; font-size: 13px; color: var(--text-faint); }
+.form .field-error { font-weight: 500; font-size: 13px; color: var(--bad); }
+input.field[aria-invalid="true"] { border-color: var(--bad-line); }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.tx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.tx-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tx-label { flex: 1 1 auto; color: var(--text-2); }
+.tx-state { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); }
+.tx-state.confirmed { background: var(--good-chip); color: var(--good); }
+.tx-state.reverted { background: var(--bad-chip); color: var(--bad); }
+.step-who a { overflow-wrap: anywhere; }

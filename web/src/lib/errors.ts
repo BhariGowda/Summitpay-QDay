@@ -1,5 +1,20 @@
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError } from "viem";
 
+/** Campaign.sol's custom errors, in words. Each one matches a check in the contract. */
+const campaignErrors: Record<string, string> = {
+  ZeroGoal: "The goal must be more than zero.",
+  ZeroAddress: "The beneficiary (or backer) can't be the zero address.",
+  InvalidDeadline: "The deadline must be in the future and at most 365 days away.",
+  CampaignNotFound: "There is no campaign with this id.",
+  CampaignEnded: "This campaign's deadline has passed, so it no longer takes pledges.",
+  CampaignNotEnded: "The deadline hasn't passed yet. Withdrawals and refunds open at the deadline.",
+  GoalNotReached: "This campaign missed its goal, so nothing can be withdrawn. Backers can take refunds instead.",
+  GoalReached: "This campaign reached its goal, so there are no refunds.",
+  AlreadyWithdrawn: "The beneficiary has already withdrawn this campaign's funds.",
+  NotBeneficiary: "Only this campaign's beneficiary can withdraw.",
+  NothingToRefund: "This wallet has nothing left to refund in this campaign.",
+};
+
 /** Turns wallet / RPC / revert errors into one sentence a user can act on. */
 export function explain(error: unknown): string {
   if (!(error instanceof Error)) return "Something went wrong. Try again.";
@@ -13,11 +28,16 @@ export function explain(error: unknown): string {
       const name = revert.data?.errorName;
       if (name === "AlreadyPaid") return "This order is already paid. Start a new order.";
       if (name === "ZeroAmount") return "The amount must be more than zero.";
+      if (name && name in campaignErrors) return campaignErrors[name];
       const reason = revert.reason ?? "";
-      if (/invalid signature/i.test(reason)) return "The signature doesn't match this order or amount. Sign again.";
-      if (/expired/i.test(reason)) return "Your signature expired before it was submitted. Nothing was charged. Sign again.";
-      if (/exceeds balance|insufficient/i.test(reason)) return "Not enough tUSD8 in your wallet for this order.";
-      if (/allowance/i.test(reason)) return "The approval is lower than the order total. Approve again.";
+      if (/invalid signature/i.test(reason)) return "The signature doesn't match this payment or amount. Sign again.";
+      if (/authorization is used or canceled/i.test(reason)) return "This signature was already used or cancelled. Sign a new one.";
+      if (/authorization is not yet valid/i.test(reason)) return "This signature isn't valid yet. Check your computer's clock and sign again.";
+      if (/paused/i.test(reason)) return "tUSD8 is paused by its issuer. No transfers, pledges, refunds or withdrawals can go through until it is unpaused.";
+      if (/blacklisted/i.test(reason)) return "One of the addresses involved is blacklisted on tUSD8, so the token refuses this transfer.";
+      if (/expired/i.test(reason)) return "Your signature expired before it was submitted. Nothing was moved. Sign again.";
+      if (/exceeds balance|insufficient/i.test(reason)) return "Not enough tUSD8 in your wallet for this amount.";
+      if (/allowance/i.test(reason)) return "The approval is lower than the amount. Approve again.";
       if (reason) return reason;
     }
     if (/insufficient funds/i.test(error.message)) return "Not enough tQDAY for gas. Get some from the faucet, or use Gasless mode.";

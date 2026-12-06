@@ -23,5 +23,7 @@ their own LICENSE files, and the JavaScript packages are installed from npm.
 | viem | 2.57.12 | MIT | web, examples, packages/aevum |
 | tsx | 4.23.15 | MIT | examples (dev) |
 | typescript | 5.9.3 | Apache-2.0 | all (dev) |
+| eslint | 9.39.5 | MIT | web (dev) |
+| eslint-config-next | 16.4.3 | MIT | web (dev) |
 
 Their own dependencies carry their own licenses. To list them all, run `pnpm licenses list` in the repo root.

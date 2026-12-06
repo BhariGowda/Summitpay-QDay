@@ -1,5 +1,6 @@
 import { isAddress, type Address, type Chain } from "viem";
 import { aevumFork, aevumTestnet, localAnvil } from "@aevum-kit/aevum";
+import { campaignDeployment } from "./campaign-deployment";
 
 export type NetworkKey = "aevum" | "fork" | "local";
 
@@ -12,6 +13,10 @@ export interface Network {
   checkout?: Address;
   /** Only scan events from this block onward on the Activity page. */
   deployBlock?: bigint;
+  /** The Campaign contract on this network. */
+  campaign?: Address;
+  /** Block Campaign was deployed in. Event scans never start earlier. */
+  campaignDeployBlock?: bigint;
   /** Explorer links only make sense on the real testnet. */
   hasExplorer: boolean;
 }
@@ -27,6 +32,8 @@ const all: Record<NetworkKey, Network> = {
     chain: aevumTestnet,
     checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_AEVUM),
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM),
+    campaign: campaignDeployment.address,
+    campaignDeployBlock: campaignDeployment.deployBlock,
     hasExplorer: true,
   },
   fork: {
@@ -35,6 +42,9 @@ const all: Record<NetworkKey, Network> = {
     chain: aevumFork,
     checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_FORK),
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_FORK),
+    // A fork copies Aevum's state, so the testnet Campaign is already there at the same address.
+    campaign: address(process.env.NEXT_PUBLIC_CAMPAIGN_FORK) ?? campaignDeployment.address,
+    campaignDeployBlock: address(process.env.NEXT_PUBLIC_CAMPAIGN_FORK) ? undefined : campaignDeployment.deployBlock,
     hasExplorer: false,
   },
   local: {
@@ -43,6 +53,7 @@ const all: Record<NetworkKey, Network> = {
     chain: localAnvil,
     checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_LOCAL),
     deployBlock: undefined,
+    campaign: address(process.env.NEXT_PUBLIC_CAMPAIGN_LOCAL),
     hasExplorer: false,
   },
 };
@@ -72,4 +83,4 @@ export function networkByKey(key: string | null | undefined): Network | undefine
 export const walletConnectProjectId = process.env.NEXT_PUBLIC_WC_PROJECT_ID || undefined;
 
 /** Where the "Source" links and the clone command on the Docs page point. Override it for a fork or a preview deploy. */
-export const repoUrl = (process.env.NEXT_PUBLIC_REPO_URL?.trim() || "https://github.com/qday-io/aevum-starter-kit").replace(/\.git$|\/+$/g, "");
+export const repoUrl = (process.env.NEXT_PUBLIC_REPO_URL?.trim() || "https://github.com/BhariGowda/Summitpay-QDay").replace(/\.git$|\/+$/g, "");

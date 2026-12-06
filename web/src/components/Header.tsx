@@ -8,11 +8,12 @@ import { networks, repoUrl } from "@/lib/env";
 import { GitHubIcon } from "./Icons";
 import { useNetwork } from "@/lib/network";
 
+// The kit's Checkout and Activity pages still work at /checkout and /activity; they are left out
+// of the menu because no Checkout is deployed on Aevum testnet for this app.
 const links = [
-  { href: "/", label: "Setup" },
-  { href: "/checkout", label: "Checkout" },
-  { href: "/activity", label: "Activity" },
-  { href: "/docs", label: "Docs" },
+  { href: "/campaigns", label: "Campaigns" },
+  { href: "/setup", label: "Setup" },
+  { href: "/docs", label: "Kit docs" },
 ];
 
 export function Header() {
@@ -25,13 +26,13 @@ export function Header() {
     <>
       <header className="topbar">
         <div className="shell">
-          <Link href="/" className="brand">
+          <Link href="/campaigns" className="brand">
             <span className="brand-mark" aria-hidden="true" />
-            <span className="brand-name">Aevum Starter Kit</span>
+            <span className="brand-name">SummitPay</span>
           </Link>
           <nav className="nav" aria-label="Main">
             {links.map((l) => {
-              const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+              const active = pathname.startsWith(l.href);
               return (
                 <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}>
                   {l.label}
