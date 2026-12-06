@@ -125,3 +125,55 @@ The demo reads the backers' mnemonic at runtime from `DEMO_MNEMONIC_FILE`, which
 the repo. Deployer transactions are signed by `cast` from a Foundry keystore. Nothing secret is
 written to the repo, the record or the logs. Re-running `run` against an existing record skips
 steps that were already confirmed. It stops if an earlier transaction was sent but never recorded.
+
+## Frontend relay check
+
+Run on 2026-12-06 against the live testnet, through the web app's relay route
+(`web/src/app/api/relay/pledge/route.ts`) on a local `pnpm dev` server, with
+`pnpm example relay-check` (`examples/src/relay-check.ts`). The script builds and signs the pledge
+the same way the browser does and posts it to the route over HTTP. Every transaction below was
+confirmed with receipt status 1 by viem and by `cast receipt`.
+
+The relayer is a new wallet, demo mnemonic index 4, `0x469E8f4F8908820BAeddff14Bd334166CC29FB86`.
+Its key lives only in `web/.env.local`, which is gitignored.
+
+| What | Block | Tx |
+|---|---|---|
+| Deployer sends the relayer 0.05 tQDAY for gas | 5030673 | [`0xf697a27a…4bd1b9`](https://explorer-test.qday.info/tx/0xf697a27a7bab6ad27150e534a102df8307e0e09a4020421d96b65872c34bd1b9) |
+| Deployer creates campaign #3: goal 0.1 tUSD8, deadline 1796566196 (2026-12-06 14:09:56 UTC, 10 minutes out), beneficiary `0xAd77…2fdE` | 5031312 | [`0x28fda96e…118819`](https://explorer-test.qday.info/tx/0x28fda96e4b8376dc56c2817b78529f10d8e5317d9dd199634c5aad52cc118819) |
+| Deployer sends backer 2 0.1 tUSD8 | 5031319 | [`0x8971e147…e0f182`](https://explorer-test.qday.info/tx/0x8971e1477a0ce1d2034c1b3709a72fbb108643ed999aa50f6bebf9c0dae0f182) |
+| Relay route submits backer 2's signed 0.1 tUSD8 pledge to campaign #3 | 5031457 | [`0x85063cd3…480072`](https://explorer-test.qday.info/tx/0x85063cd3987b3a60013f3c5120446fcf166eaa9ecc5952f0921f1edd22480072) |
+
+What was checked on the pledge transaction:
+
+- Receipt status 1, gas used 153,828. Sent by the relayer (`from` is the index 4 wallet), to the
+  Campaign contract, with the `pledgeWithAuthorization` selector.
+- The `Pledged` event credits backer 2 (`0x07348051Aa51b91219278de166E8294d84712a1d`) with
+  0.1 tUSD8 on campaign 3. `pledgeOf(3, backer2)` is 100000 and `getCampaign(3).pledged` is
+  100000, at the goal.
+- Backer 2 sent nothing: nonce still 0, tQDAY balance still 0. The relayer paid
+  0.0001845936 tQDAY and ended with nonce 1, so this was its only transaction.
+- The EIP-3009 nonce was `authorizationNonce(3, backer2, 100000, salt)` =
+  `0xb1fb1b28…bc95e51`, read from the contract, not built by the client.
+
+Requests the route refused, with nothing sent on chain (the relayer's nonce stayed at 1):
+
+| Request | Response |
+|---|---|
+| Wrong chain (chainId 1) | 400 "This network isn't enabled in the app." |
+| Same signature sent for campaign #1, which has ended | 409 "This campaign has ended…" |
+| Salt changed, so the contract derives a different nonce | 400 "The signature doesn't match this campaign, backer and amount." |
+| Amount changed to 0.05 tUSD8 | 400 "The signature doesn't match this campaign, backer and amount." |
+| Exact replay of the confirmed pledge | 409 "This signature was already used." |
+
+The route also rate limits each backer to 3 pledge requests a minute, which the first attempt at
+this run ran into: its probe requests used up backer 2's window and the real pledge got a 429.
+Nothing was sent then. The script now pauses between steps, and the second run reused
+campaign #3 (`CAMPAIGN_ID=3`). The salt, amount and replay refusals in the table come from requests
+made after the route was changed to check the used nonce and the signature before the backer's
+balance. Before that change, the same requests were refused for the backer's balance instead,
+because backer 2 had already pledged all of its tUSD8.
+
+Campaign #3 was left as it is. After its deadline it is successful and 0.1 tUSD8 waits in the
+contract for the beneficiary to withdraw. Deployer after this run: 0.888486215 tQDAY and 3 tUSD8,
+above the 0.5 tQDAY / 1 tUSD8 floor.
