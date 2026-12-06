@@ -15,7 +15,7 @@ their own LICENSE files, and the JavaScript packages are installed from npm.
 
 | Package | Version | License | Used in |
 |---|---|---|---|
-| next | 16.4.3 | MIT | web |
+| next | 16.5.0 | MIT | web |
 | react, react-dom | 19.2.0 | MIT | web |
 | @rainbow-me/rainbowkit | 2.2.11 | MIT | web |
 | wagmi | 2.19.5 | MIT | web |
@@ -24,6 +24,6 @@ their own LICENSE files, and the JavaScript packages are installed from npm.
 | tsx | 4.23.15 | MIT | examples (dev) |
 | typescript | 5.9.3 | Apache-2.0 | all (dev) |
 | eslint | 9.39.5 | MIT | web (dev) |
-| eslint-config-next | 16.4.3 | MIT | web (dev) |
+| eslint-config-next | 16.5.0 | MIT | web (dev) |
 
 Their own dependencies carry their own licenses. To list them all, run `pnpm licenses list` in the repo root.
