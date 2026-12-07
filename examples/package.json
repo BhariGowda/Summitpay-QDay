@@ -10,6 +10,7 @@
     "read-payments": "tsx --env-file-if-exists=.env src/read-payments.ts",
     "campaign-demo": "tsx --env-file-if-exists=.env src/campaign-demo.ts",
     "relay-check": "tsx --env-file-if-exists=.env src/relay-check.ts",
+    "campaign-profiles": "tsx --env-file-if-exists=.env src/campaign-profiles.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
