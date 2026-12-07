@@ -73,3 +73,31 @@ export const campaignAbi = parseAbi([
   "error NotBeneficiary(uint256 id)",
   "error NothingToRefund(uint256 id)",
 ]);
+
+/**
+ * ABI of contracts/src/CampaignProfiles.sol: optional metadata (title, organizer, bio, link) per
+ * campaign, set by the campaign's beneficiary. Metadata only; Campaign stays the source of truth.
+ */
+export const campaignProfilesAbi = parseAbi([
+  "struct Profile { string title; string organizer; string bio; string link; uint64 updatedAt; }",
+  "function campaign() view returns (address)",
+  "function MAX_TITLE() view returns (uint256)",
+  "function MAX_ORGANIZER() view returns (uint256)",
+  "function MAX_BIO() view returns (uint256)",
+  "function MAX_LINK() view returns (uint256)",
+  "function getProfile(uint256 id) view returns (Profile)",
+  "function setProfile(uint256 id, string title, string organizer, string bio, string link)",
+  "event ProfileSet(uint256 indexed id, address indexed beneficiary)",
+  "error InvalidCampaign(address campaign)",
+  "error CampaignNotFound(uint256 id)",
+  "error NotBeneficiary(uint256 id)",
+  "error EmptyTitle()",
+  "error TitleTooLong(uint256 length)",
+  "error OrganizerTooLong(uint256 length)",
+  "error BioTooLong(uint256 length)",
+  "error LinkTooLong(uint256 length)",
+  "error InvalidLinkScheme()",
+]);
+
+/** CampaignProfiles byte limits. Same values as the contract's MAX_* constants. */
+export const PROFILE_LIMITS = { title: 80, organizer: 60, bio: 500, link: 200 } as const;
