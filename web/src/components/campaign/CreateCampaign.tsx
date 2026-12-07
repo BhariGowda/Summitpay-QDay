@@ -3,12 +3,14 @@
 import { campaignAbi } from "@aevum-kit/aevum";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { formatUnits, parseEventLogs } from "viem";
+import { formatUnits, parseEventLogs, type Address } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import { simulateContract, waitForTransactionReceipt, writeContract } from "wagmi/actions";
 import { checkCreate, deadlineText } from "@/lib/campaign";
 import { explain } from "@/lib/errors";
+import { useNetwork } from "@/lib/network";
 import { useCampaignContract, useChainNow } from "./hooks";
+import { ProfileForm } from "./Profile";
 import { TxList, type SessionTx } from "./ui";
 
 const PRESETS = [
@@ -43,7 +45,11 @@ export function CreateCampaign({ onCreated }: { onCreated: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [txs, setTxs] = useState<SessionTx[]>([]);
-  const [createdId, setCreatedId] = useState<bigint | null>(null);
+  const [created, setCreated] = useState<{ id: bigint; beneficiary: Address } | null>(null);
+  // The optional profile step after a creation: offered until skipped.
+  const [profileStep, setProfileStep] = useState<"open" | "skipped">("open");
+  const { net } = useNetwork();
+  const createdId = created?.id ?? null;
 
   const onChain = isConnected && walletChain === contract.chainId;
   const check = checkCreate({ goal, deadline: fromLocalInput(deadline), beneficiary }, now ?? 0n, contract.maxDuration, contract.decimals);
@@ -74,8 +80,9 @@ export function CreateCampaign({ onCreated }: { onCreated: () => void }) {
       setTxs((t) => t.map((x) => (x.hash === hash ? { ...x, state: ok ? "confirmed" : "reverted", block: receipt.blockNumber } : x)));
       if (!ok) throw new Error("The transaction reverted on chain.");
       // Read the id from the event, never predict it: another creation can land first.
-      const [created] = parseEventLogs({ abi: campaignAbi, eventName: "CampaignCreated", logs: receipt.logs });
-      setCreatedId(created?.args.id ?? null);
+      const [ev] = parseEventLogs({ abi: campaignAbi, eventName: "CampaignCreated", logs: receipt.logs });
+      setCreated(ev?.args.id !== undefined && ev.args.beneficiary ? { id: ev.args.id, beneficiary: ev.args.beneficiary } : null);
+      setProfileStep("open");
       setGoal("");
       setDeadline("");
       setTried(false);
@@ -169,12 +176,43 @@ export function CreateCampaign({ onCreated }: { onCreated: () => void }) {
             </div>
           </div>
         )}
+        {created && profileStep === "skipped" && (
+          <p className="fine">
+            No profile added. The beneficiary can add one later from <Link href={`/campaigns/${created.id}`}>the campaign page</Link>.
+          </p>
+        )}
 
         <button type="submit" className="btn block" disabled={!onChain || busy || !contract.address}>
           {cta}
         </button>
       </form>
       <TxList txs={txs} hasExplorer={contract.hasExplorer} />
+      {/* Optional, separate step. The campaign already exists whatever happens here. */}
+      {created &&
+        profileStep === "open" &&
+        net.campaignProfiles &&
+        account &&
+        account.toLowerCase() === created.beneficiary.toLowerCase() && (
+          <div className="card stack" style={{ background: "var(--surface-2)" }}>
+            <ProfileForm
+              key={created.id.toString()}
+              c={created}
+              intro={
+                <div>
+                  <h2>Add a profile (optional)</h2>
+                  <p className="sub">
+                    Give campaign #{created.id.toString()} a title, organizer, bio and link. This is a separate transaction and can be skipped; the
+                    campaign is already created.
+                  </p>
+                </div>
+              }
+              submitLabel="Save profile"
+              onSaved={onCreated}
+              onCancel={() => setProfileStep("skipped")}
+              cancelLabel="Skip"
+            />
+          </div>
+        )}
     </section>
   );
 }

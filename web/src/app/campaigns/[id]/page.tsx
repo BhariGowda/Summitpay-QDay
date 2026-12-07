@@ -3,10 +3,12 @@
 import { addressUrl, campaignAbi } from "@aevum-kit/aevum";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 import { formatUnits } from "viem";
 import { useAccount, useReadContract } from "wagmi";
-import { useCampaign, useCampaignContract, useChainNow } from "@/components/campaign/hooks";
+import { useCampaign, useCampaignContract, useChainNow, useProfile } from "@/components/campaign/hooks";
 import { PledgePanel } from "@/components/campaign/PledgePanel";
+import { CampaignHistory, ProfileCard, ProfileForm, ProfileText } from "@/components/campaign/Profile";
 import { SettlePanel } from "@/components/campaign/SettlePanel";
 import { LiabilityText, StatusPill } from "@/components/campaign/ui";
 import { countdown, deadlineText, statusOf } from "@/lib/campaign";
@@ -26,10 +28,16 @@ export default function CampaignPage() {
     chainId: contract.chainId,
     query: { enabled: Boolean(contract.address && id !== undefined && account) },
   });
+  // Profile is optional metadata from CampaignProfiles. Campaign stays the source of truth for
+  // every term and amount on this page; a missing or failing profile only hides the About details.
+  const prof = useProfile(id);
+  const [editing, setEditing] = useState(false);
+  const [historyKey, setHistoryKey] = useState(0);
   const fmt = (v: bigint) => `${formatUnits(v, contract.decimals)} ${contract.symbol}`;
   const refresh = () => {
     void refetch();
     void myPledge.refetch();
+    setHistoryKey((k) => k + 1);
   };
 
   if (id === undefined || c === null) {
@@ -57,6 +65,8 @@ export default function CampaignPage() {
   }
 
   const status = now === null ? null : statusOf(c, now);
+  const profile = prof.profile;
+  const isBeneficiary = Boolean(account && account.toLowerCase() === c.beneficiary.toLowerCase());
   const pct = c.goal > 0n ? Number((c.pledged * 1000n) / c.goal) / 10 : 0;
 
   return (
@@ -69,9 +79,14 @@ export default function CampaignPage() {
             </Link>{" "}
             / #{c.id.toString()}
           </p>
-          <h1 style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
-            Campaign #{c.id.toString()} {status && <StatusPill status={status} />}
+          <h1 style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, overflowWrap: "anywhere" }}>
+            {profile ? <ProfileText value={profile.title} /> : `Campaign #${c.id.toString()}`} {status && <StatusPill status={status} />}
           </h1>
+          {profile?.organizer && (
+            <p className="profile-by">
+              by <ProfileText value={profile.organizer} /> <span className="fine">(as stated by the beneficiary)</span>
+            </p>
+          )}
           <p className="lede">
             {status === "active" && `Taking pledges for ${now !== null ? countdown(c.deadline, now) : "…"} more. The outcome is decided at the deadline.`}
             {status === "successful" && "The goal was met by the deadline. The beneficiary can withdraw everything, once."}
@@ -146,6 +161,40 @@ export default function CampaignPage() {
         <div className="stack" style={{ flex: "1.3 1 420px" }}>
           {status === "active" && <PledgePanel c={c} now={now} onPledged={refresh} />}
           {status && status !== "active" && <SettlePanel c={c} status={status} myPledge={account ? myPledge.data : undefined} onSettled={refresh} />}
+        </div>
+      </div>
+
+      <div className="row" style={{ marginTop: 20 }}>
+        <div className="stack" style={{ flex: "1 1 340px" }}>
+          <ProfileCard profile={prof.profile} enabled={prof.enabled} error={prof.error} />
+          {prof.enabled && isBeneficiary && (
+            <section className="card stack" aria-label="Edit profile">
+              {editing ? (
+                <ProfileForm
+                  c={c}
+                  initial={profile ? { title: profile.title, organizer: profile.organizer, bio: profile.bio, link: profile.link } : undefined}
+                  intro={<h2>{profile ? "Edit profile" : "Add a profile"}</h2>}
+                  submitLabel="Save profile"
+                  onSaved={() => {
+                    void prof.refetch();
+                    setHistoryKey((k) => k + 1);
+                  }}
+                  onCancel={() => setEditing(false)}
+                  cancelLabel="Close"
+                />
+              ) : (
+                <>
+                  <p style={{ color: "var(--text-muted)" }}>You are this campaign&apos;s beneficiary. You can {profile ? "edit" : "add"} its profile at any time.</p>
+                  <button type="button" className="btn secondary" onClick={() => setEditing(true)}>
+                    {profile ? "Edit profile" : "Add a profile"}
+                  </button>
+                </>
+              )}
+            </section>
+          )}
+        </div>
+        <div className="stack" style={{ flex: "1.3 1 420px" }}>
+          <CampaignHistory c={c} refreshKey={historyKey} />
         </div>
       </div>
     </main>

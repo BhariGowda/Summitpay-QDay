@@ -131,7 +131,7 @@ dl.kv dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
 .dot.bad { background: var(--bad); }
 
-input.field {
+input.field, textarea.field {
   font: inherit; font-family: var(--font-mono); font-size: 14px; color: var(--text);
   background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   padding: 10px 12px; min-height: 44px; width: 100%;
@@ -295,7 +295,8 @@ dl.faq dd { margin: 0; color: var(--text-2); line-height: 1.65; }
 .form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text-2); }
 .form .hint { font-weight: 400; font-size: 13px; color: var(--text-faint); }
 .form .field-error { font-weight: 500; font-size: 13px; color: var(--bad); }
-input.field[aria-invalid="true"] { border-color: var(--bad-line); }
+input.field[aria-invalid="true"], textarea.field[aria-invalid="true"] { border-color: var(--bad-line); }
+textarea.field { font-family: inherit; resize: vertical; min-height: 96px; }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .tx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
 .tx-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
@@ -304,3 +305,14 @@ input.field[aria-invalid="true"] { border-color: var(--bad-line); }
 .tx-state.confirmed { background: var(--good-chip); color: var(--good); }
 .tx-state.reverted { background: var(--bad-chip); color: var(--bad); }
 .step-who a { overflow-wrap: anywhere; }
+
+/* ---------- campaign profiles (beneficiary-asserted metadata, rendered as plain text) ---------- */
+.profile-by { margin-top: 8px; color: var(--text-muted); font-size: 15px; overflow-wrap: anywhere; }
+.profile-bio { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-2); }
+.profile-link { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.profile-link a { overflow-wrap: anywhere; }
+.profile-host { font-family: var(--font-mono); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.campaign-row-top .profile-org { font-size: 14px; color: var(--text-muted); overflow-wrap: anywhere; }
+.campaign-row-top h3 { overflow-wrap: anywhere; }
+.byte-count { font-weight: 400; font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.byte-count.over { color: var(--bad); }

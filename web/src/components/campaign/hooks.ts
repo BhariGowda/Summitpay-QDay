@@ -1,10 +1,11 @@
 "use client";
 
-import { campaignAbi, erc20Abi } from "@aevum-kit/aevum";
+import { campaignAbi, campaignProfilesAbi, erc20Abi } from "@aevum-kit/aevum";
 import { useSyncExternalStore } from "react";
 import type { Address } from "viem";
 import { useBlock, useReadContract, useReadContracts } from "wagmi";
 import type { CampaignInfo } from "@/lib/campaign";
+import { toProfile, type CampaignProfile } from "@/lib/profile";
 import { useNetwork } from "@/lib/network";
 
 // ---- a one-second clock shared by every countdown on the page ----
@@ -122,4 +123,41 @@ export function useCampaign(id: bigint | undefined) {
   const info: CampaignInfo | null | undefined =
     q.data === undefined || id === undefined ? undefined : q.data.beneficiary === "0x0000000000000000000000000000000000000000" ? null : { id, ...q.data };
   return { info, isLoading: q.isLoading, error: q.error, refetch: q.refetch };
+}
+
+/**
+ * Profiles (CampaignProfiles.sol) for these campaign ids, keyed by id. A missing entry means
+ * "no profile", "not loaded yet" or "couldn't read it": profiles are optional metadata, so a
+ * failed read never blocks the campaign itself from showing.
+ */
+export function useProfiles(ids: bigint[]) {
+  const { net } = useNetwork();
+  const address = net.campaignProfiles;
+  const chainId = net.chain.id;
+  const q = useReadContracts({
+    contracts: ids.map((id) => ({ address, abi: campaignProfilesAbi, functionName: "getProfile", args: [id], chainId }) as const),
+    query: { enabled: Boolean(address) && ids.length > 0 },
+  });
+  const byId = new Map<string, CampaignProfile>();
+  q.data?.forEach((r, i) => {
+    const p = r.status === "success" ? toProfile(r.result as CampaignProfile) : null;
+    if (p) byId.set(ids[i].toString(), p);
+  });
+  return { byId, enabled: Boolean(address), isLoading: q.isLoading, error: q.error, refetch: q.refetch };
+}
+
+/** One campaign's profile: a profile, null (none set), or undefined (loading, unavailable or unreadable). */
+export function useProfile(id: bigint | undefined) {
+  const { net } = useNetwork();
+  const address = net.campaignProfiles;
+  const q = useReadContract({
+    address,
+    abi: campaignProfilesAbi,
+    functionName: "getProfile",
+    args: id !== undefined ? [id] : undefined,
+    chainId: net.chain.id,
+    query: { enabled: Boolean(address) && id !== undefined },
+  });
+  const profile: CampaignProfile | null | undefined = q.data === undefined ? undefined : toProfile(q.data as CampaignProfile);
+  return { profile, address, enabled: Boolean(address), isLoading: q.isLoading, error: q.error, refetch: q.refetch };
 }

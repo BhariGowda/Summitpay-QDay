@@ -4,13 +4,27 @@ import { addressUrl } from "@aevum-kit/aevum";
 import Link from "next/link";
 import { formatUnits } from "viem";
 import { CreateCampaign } from "@/components/campaign/CreateCampaign";
-import { useCampaignContract, useCampaigns, useChainNow } from "@/components/campaign/hooks";
+import { useCampaignContract, useCampaigns, useChainNow, useProfiles } from "@/components/campaign/hooks";
+import { ProfileText } from "@/components/campaign/Profile";
 import { LiabilityText, StatusPill } from "@/components/campaign/ui";
 import { countdown, deadlineText, statusOf, type CampaignInfo } from "@/lib/campaign";
 import { useNetwork } from "@/lib/network";
+import type { CampaignProfile } from "@/lib/profile";
 import { short } from "@/lib/order";
 
-function Row({ c, now, decimals, symbol }: { c: CampaignInfo; now: bigint | null; decimals: number; symbol: string }) {
+function Row({
+  c,
+  profile,
+  now,
+  decimals,
+  symbol,
+}: {
+  c: CampaignInfo;
+  profile: CampaignProfile | undefined;
+  now: bigint | null;
+  decimals: number;
+  symbol: string;
+}) {
   const status = now === null ? null : statusOf(c, now);
   const pct = c.goal > 0n ? Number((c.pledged * 1000n) / c.goal) / 10 : 0;
   const amt = (v: bigint) => `${formatUnits(v, decimals)} ${symbol}`;
@@ -18,9 +32,24 @@ function Row({ c, now, decimals, symbol }: { c: CampaignInfo; now: bigint | null
     <Link href={`/campaigns/${c.id}`} className="campaign-row">
       <div className="stack" style={{ gap: 8 }}>
         <div className="campaign-row-top">
-          <h3>Campaign #{c.id.toString()}</h3>
+          <h3>
+            {profile ? (
+              <>
+                <ProfileText value={profile.title} /> <span className="fine">#{c.id.toString()}</span>
+              </>
+            ) : (
+              `Campaign #${c.id.toString()}`
+            )}
+          </h3>
           {status && <StatusPill status={status} />}
         </div>
+        {profile?.organizer && (
+          <div className="campaign-row-top">
+            <span className="profile-org">
+              by <ProfileText value={profile.organizer} />
+            </span>
+          </div>
+        )}
         <div className="campaign-row-meta">
           <span>
             Goal <strong>{amt(c.goal)}</strong>
@@ -59,6 +88,8 @@ export default function CampaignsPage() {
   const { net } = useNetwork();
   const contract = useCampaignContract();
   const { campaigns, count, isLoading, error, refetch } = useCampaigns();
+  // Optional metadata. Rows render from Campaign alone and pick up a title once profiles load.
+  const profiles = useProfiles(campaigns.map((c) => c.id));
   const now = useChainNow();
 
   return (
@@ -102,13 +133,25 @@ export default function CampaignsPage() {
             {campaigns.length > 0 && (
               <div className="campaign-list">
                 {campaigns.map((c) => (
-                  <Row key={c.id.toString()} c={c} now={now} decimals={contract.decimals} symbol={contract.symbol} />
+                  <Row
+                    key={c.id.toString()}
+                    c={c}
+                    profile={profiles.byId.get(c.id.toString())}
+                    now={now}
+                    decimals={contract.decimals}
+                    symbol={contract.symbol}
+                  />
                 ))}
               </div>
             )}
           </section>
           <div className="stack" style={{ flex: "1 1 340px" }}>
-            <CreateCampaign onCreated={() => void refetch()} />
+            <CreateCampaign
+              onCreated={() => {
+                void refetch();
+                void profiles.refetch();
+              }}
+            />
             <section className="card info">
               <h2>How it works</h2>
               <ul>
@@ -116,6 +159,7 @@ export default function CampaignsPage() {
                 <li>Goal met: only the beneficiary can withdraw, once, the full amount.</li>
                 <li>Goal missed: each backer refunds exactly what they pledged.</li>
                 <li>Gasless pledges: you sign, a relayer pays the gas. The signature only works for this campaign and amount.</li>
+                <li>Titles, organizers and bios are optional profiles written by each beneficiary. Nobody verifies them, and they never change a campaign&apos;s terms.</li>
               </ul>
             </section>
           </div>
