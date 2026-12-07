@@ -153,6 +153,66 @@ unwithdrawn funds of successful ones.
 - **Smart contract wallets.** Campaign calls the `(v, r, s)` form of `receiveWithAuthorization`.
   Whether tUSD8 accepts ERC-1271 signatures through that form was not tested here.
 
+## Campaign Profiles
+
+`contracts/src/CampaignProfiles.sol` is a separate contract that stores optional metadata for
+campaigns of one deployed Campaign: a title, an organizer name, a bio and a link. Campaign is
+not modified and does not know CampaignProfiles exists.
+
+**What the contract enforces.**
+
+- Only the address `Campaign.getCampaign(id).beneficiary` returns can call `setProfile(id, ...)`.
+  Anyone else gets `NotBeneficiary(id)`. The campaign's creator has no rights over the profile
+  unless they are also the beneficiary.
+- Ids Campaign never created (it returns an all-zero struct for them) revert with
+  `CampaignNotFound(id)`. `getProfile` never reverts and returns an empty profile with
+  `updatedAt == 0` for any id without one.
+- Limits are on byte length (`bytes(value).length`), not characters, so multibyte UTF-8 uses up
+  the limit faster: title 1 to 80 bytes (required, `EmptyTitle`), organizer up to 60, bio up to
+  500, link up to 200. Empty organizer, bio or link means "not given".
+- A non-empty link must start with exactly `https://` or `http://` (lowercase), otherwise
+  `InvalidLinkScheme`. That prefix is the only URL check on chain. It keeps `javascript:`,
+  `data:` and other schemes out of storage, but it does not prove the rest of the string is a
+  well-formed or safe URL.
+- The constructor takes the Campaign address as an immutable and rejects the zero address, an
+  address without code, and a contract that does not answer `campaignCount()`
+  (`InvalidCampaign`). There is no owner, admin, privileged role or upgrade path.
+
+**What a profile is and is not.**
+
+- **Profile metadata is beneficiary-asserted, not verified identity.** A profile is whatever the
+  beneficiary's key chose to write. Nothing checks that the organizer is who they say, that the
+  link belongs to them, or that the bio is true. It does not prove who runs a campaign. Judge a
+  campaign by its beneficiary address and its on-chain terms.
+- **Beneficiaries can update their profile at any time**, including after the deadline and after
+  withdrawing, and each update replaces every field. What a backer read when pledging may differ
+  from what the page shows later. `updatedAt` and the `ProfileSet(id, beneficiary)` event show
+  when it last changed; the old values are only in transaction history.
+- **Profiles do not change campaign terms or financial state.** CampaignProfiles only reads
+  Campaign (`getCampaign`, `campaignCount`), never calls anything that writes, and holds no
+  tokens or ether. Goal, deadline, beneficiary, pledges, withdrawals and refunds behave exactly
+  as they do without a profile. The unit suite and the fork suite both snapshot Campaign's state
+  and tUSD8 balance around profile writes and check they are unchanged.
+
+**Front-end rules** (`web/src/lib/profile.ts` holds the shared validation and link logic):
+
+- Every profile field is rendered as ordinary React text, wrapped in `<bdi>` so direction-override
+  characters in one field cannot reorder the text around it. The app never uses
+  `dangerouslySetInnerHTML` for profile data (or anywhere else), so markup in a profile shows up
+  as literal characters.
+- Being on chain does not make metadata trustworthy. The app re-validates the link at render time
+  rather than relying on the contract's prefix check, and shows a profile with a "set by the
+  beneficiary, not verified" note.
+- Only `http://` and `https://` links are rendered as links. A link is rejected (shown as plain
+  text, not clickable) if it does not parse as a URL, uses any other scheme, has no host or an empty
+  authority (`https:///x`), contains backslashes, whitespace, control or invisible direction-changing
+  characters, or carries a username or password (`https://bank.com@evil.example`
+  style). The full host is always shown next to the link, as the URL parser normalises it
+  (internationalised domains appear in their `xn--` form), so the destination is visible before
+  clicking. Links open in a new tab with `rel="noopener noreferrer nofollow"`.
+- The create flow checks byte lengths and the link scheme before asking the wallet to sign, using
+  the same limits as the contract.
+
 ## What was verified, and how
 
 - Unit and fuzz tests on `MockUSD8`: `contracts/test/Campaign.t.sol` (every function and revert,
@@ -164,4 +224,9 @@ unwithdrawn funds of successful ones.
 - Fork tests against the real tUSD8: `contracts/test/fork/CampaignFork.t.sol`, run with
   `forge test --match-path 'test/fork/*' --fork-url aevum`. Revert strings in these tests are the
   token's actual messages, captured from the fork.
-- Not done: an external audit, formal verification, or a deployment.
+- CampaignProfiles: unit and fuzz tests in `contracts/test/CampaignProfiles.t.sol` (constructor
+  checks, beneficiary-only writes, unknown ids, every byte limit at max and max + 1, multibyte
+  UTF-8, empty strings, link schemes, no effect on Campaign state). The fork test
+  `contracts/test/fork/CampaignProfilesFork.t.sol` runs a fresh CampaignProfiles against the
+  deployed Campaign and its real campaigns 1 to 3.
+- Not done: an external audit or formal verification.
