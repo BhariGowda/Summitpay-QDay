@@ -13,7 +13,8 @@ Two things bother me about crowdfunding with stablecoins on a new chain:
   back.
 
 SummitPay is one contract, `Campaign.sol`, plus a web app and a relay route that pays the gas for
-backers.
+backers. A second, separate contract, `CampaignProfiles.sol`, lets each campaign's beneficiary
+attach a title, organizer, bio and link. It is metadata only and cannot touch Campaign's money.
 
 ## Live on Aevum testnet
 
@@ -24,13 +25,18 @@ backers.
 | Deploy tx | [`0xb59e0bae…84b207`](https://explorer-test.qday.info/tx/0xb59e0baeaf493401247cd2a49dc916ea16cb1a71e6798f0c9e9a6df74384b207), block 4929124 |
 | Deploy commit | [`a0b852d`](https://github.com/BhariGowda/Summitpay-QDay/commit/a0b852d95829beb608766c734b8799c8524ce4a7) (clean tree at deploy) |
 | Token | tUSD8 [`0x456569838f1d43009A91ebA4263147Afd7233483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483), 6 decimals |
+| CampaignProfiles | [`0x3D0E0Ad166CA0F6fB231644B11C38Ca4f9298ba3`](https://explorer-test.qday.info/address/0x3D0E0Ad166CA0F6fB231644B11C38Ca4f9298ba3), pointed at the Campaign above |
+| Profiles deploy tx | [`0x3ac70fd9…2a522d`](https://explorer-test.qday.info/tx/0x3ac70fd9be10a1c52fcf4c5892ed3e4878dc6bcb9f7f6265ad878d0feb2a522d), block 5087977 |
+| Profiles deploy commit | [`7383d6c`](https://github.com/BhariGowda/Summitpay-QDay/commit/7383d6c6bfbd91caff7b27a248681516c2959f3f) (clean tree at deploy) |
 
-The Aevum explorer can't verify source yet, so check `contracts/src/Campaign.sol` at the deploy
-commit instead.
+The Aevum explorer can't verify source yet, so check `contracts/src/Campaign.sol` and
+`contracts/src/CampaignProfiles.sol` at their deploy commits instead. For CampaignProfiles the
+deployed runtime code was also compared with a local build and matches byte for byte (with the
+immutable Campaign address filled in).
 
 [docs/DEMO.md](docs/DEMO.md) lists every demo transaction with explorer links: one campaign that
-met its goal and was withdrawn, one that missed and was refunded, and a gasless pledge sent
-through the web app's relay route. The machine-readable record is
+met its goal and was withdrawn, one that missed and was refunded, a gasless pledge sent
+through the web app's relay route, and the profiles set on campaigns 1 to 3. The machine-readable record is
 [deployments/aevum-testnet.json](deployments/aevum-testnet.json), and the web app reads the
 contract address from that file.
 
@@ -75,6 +81,27 @@ recovers to the backer, and that the backer holds the amount. Then it simulates 
 rate limits by IP and by backer and sets a minimum pledge, so it can't be used to burn its gas on
 dust.
 
+### Campaign profiles
+
+`CampaignProfiles.sol` is deployed separately and takes the Campaign address as an immutable
+constructor argument. Campaign was not modified or redeployed for it.
+
+- `setProfile(id, title, organizer, bio, link)` can only be called by the address
+  `Campaign.getCampaign(id)` returns as beneficiary, at any time, and replaces the whole profile.
+  Unknown ids revert. `getProfile(id)` returns the stored profile, or an empty one with
+  `updatedAt == 0`.
+- Limits are in bytes: title 1 to 80 (required), organizer up to 60, bio up to 500, link up to
+  200 and starting with `https://` or `http://` when given.
+- It only reads Campaign and holds no funds, so a profile can never change a goal, deadline,
+  beneficiary, pledge, withdrawal or refund. No owner, no admin, no upgrade.
+
+**Trust model.** A profile is the beneficiary's own claim. Nobody verifies the organizer's
+identity, the bio or the link, and the beneficiary can change all of it at any time. Campaign
+stays the source of truth for terms and money, and the app labels profiles that way. It renders
+every profile field as plain text and only makes a link clickable after checking it again in the
+browser (http or https, a real host, no credentials or hidden characters), with the full host
+shown next to it.
+
 ## Security
 
 Summary of [docs/SECURITY.md](docs/SECURITY.md), which has the full threat model.
@@ -96,6 +123,9 @@ Summary of [docs/SECURITY.md](docs/SECURITY.md), which has the full threat model
 - **Stranded funds stay stranded.** Tokens sent straight to the contract, or through the wrong
   EIP-3009 type (`TransferWithAuthorization`), are never credited as a pledge and never paid out.
   The web app only ever builds `ReceiveWithAuthorization`.
+- **Profiles are claims, not identity.** CampaignProfiles data is written by each beneficiary,
+  unverified and changeable at any time. It can't affect funds. The web app renders it as plain
+  text and validates links before showing them (see "Campaign profiles" above).
 - **Not audited.** No external audit or formal verification. Creators can't cancel, backers can't
   exit early, and funds can be locked for up to 365 days.
 
@@ -109,10 +139,20 @@ Current counts, from the latest run:
 | Campaign fuzz | `contracts/test/Campaign.t.sol` | 4 (256 runs each) |
 | Campaign invariant | `contracts/test/CampaignInvariant.t.sol` | 3 (128 runs, 8,192 calls each) |
 | Campaign fork, real tUSD8 | `contracts/test/fork/CampaignFork.t.sol` | 9 |
+| CampaignProfiles unit | `contracts/test/CampaignProfiles.t.sol` | 25 |
+| CampaignProfiles fuzz | `contracts/test/CampaignProfiles.t.sol` | 5 (256 runs each) |
+| CampaignProfiles fork, deployed Campaign | `contracts/test/fork/CampaignProfilesFork.t.sol` | 7 |
 | Kit Checkout unit and fuzz | `contracts/test/Checkout.t.sol` | 11 (10 unit, 1 fuzz) |
 | Kit fork | `contracts/test/fork/AevumFork.t.sol` | 3 |
 
-That is 68 local tests and 12 fork tests, all passing.
+That is 98 local tests and 19 fork tests, all passing (`forge test` with solc 0.8.24,
+`evm_version = "shanghai"`), and `node tools/check-shanghai.mjs` passes on all 8 bytecode blobs
+from `contracts/src`.
+
+Front end, from the same run: `pnpm -r typecheck` passes for `web` and `examples`,
+`pnpm --filter web lint` reports 0 errors and 4 warnings (all `react-hooks/set-state-in-effect`
+in `lib/network.tsx` and `app/checkout/page.tsx`, which predate the profiles work), and
+`pnpm build` (production `next build`) succeeds.
 
 ```bash
 # unit, fuzz and invariant (no network)
@@ -146,6 +186,13 @@ cd contracts && forge script script/DeployCampaign.s.sol --rpc-url aevum --legac
   --account <keystore> --password-file <file> --broadcast
 ```
 
+CampaignProfiles has its own script, which only deploys against the existing Campaign:
+
+```bash
+cd contracts && forge script script/DeployCampaignProfiles.s.sol --rpc-url aevum --legacy \
+  --account <keystore> --password-file <file> --broadcast
+```
+
 ### Demo script
 
 `examples/src/campaign-demo.ts` runs the full lifecycle on testnet and writes the record. The
@@ -159,6 +206,17 @@ pnpm example campaign-demo run             # fund wallets, run both campaigns, s
 pnpm example campaign-demo verify          # re-check every recorded tx and the accounting
 ```
 
+`examples/src/campaign-profiles.ts` does the same for CampaignProfiles. `set` signs with the
+beneficiary (mnemonic index 3), only for ids that exist and belong to it, checks it has gas for
+every profile plus one later withdraw, and reads each profile back before recording it.
+
+```bash
+pnpm example campaign-profiles record-deploy   # check the deploy over RPC, add it to the record
+DRY_RUN=1 pnpm example campaign-profiles set   # all checks and the gas budget, nothing sent
+pnpm example campaign-profiles set             # set the profiles
+pnpm example campaign-profiles verify          # re-check the deploy, every tx and every profile
+```
+
 ### Web app
 
 ```bash
@@ -166,20 +224,25 @@ cp web/.env.example web/.env.local   # gitignored. Set RELAYER_PRIVATE_KEY to en
 pnpm dev                             # http://localhost:3000
 ```
 
-The Campaign address comes from `deployments/aevum-testnet.json`, so nothing else needs to be set
-for Aevum testnet. Without `RELAYER_PRIVATE_KEY` the app still works and only offers the standard
+The Campaign and CampaignProfiles addresses come from `deployments/aevum-testnet.json`, so
+nothing else needs to be set for Aevum testnet. Without `RELAYER_PRIVATE_KEY` the app still works and only offers the standard
 approve and pledge. Use a fresh wallet with a little tQDAY for the relayer, never one that holds
 anything of value. Test tokens come from the QDay Discord faucet (`/faucet <address>`) or
 https://faucet.qday.info.
 
 Pages:
 
-- `/campaigns`: every campaign with goal, pledged, countdown and status (active, successful,
-  failed, withdrawn), plus a form to start one. Inputs are checked the same way the contract
-  checks them, and its custom errors are shown in plain words.
-- `/campaigns/<id>`: pledge (gasless or standard), withdraw if you are the beneficiary of a
-  successful campaign, refund if you backed a failed one. Every transaction shows its hash with an
-  explorer link.
+- `/campaigns`: every campaign with its profile title and organizer (or "Campaign #N"), goal,
+  pledged, countdown and status (active, successful, failed, withdrawn), plus a form to start one.
+  Inputs are checked the same way the contract checks them, and its custom errors are shown in
+  plain words. After a campaign is created, the beneficiary's wallet is offered an optional
+  profile step it can skip; the campaign exists either way.
+- `/campaigns/<id>`: the profile (title, organizer, bio, link with its full host), the terms
+  from Campaign, pledge (gasless or standard), withdraw if you are the beneficiary of a
+  successful campaign, refund if you backed a failed one, and the campaign's full transaction
+  history (creation, pledges, gasless pledges with their relayer, withdrawal, refunds, profile
+  updates) with explorer links. The beneficiary can add or edit the profile here. A campaign
+  without a profile, or one whose profile can't be read, still shows everything else.
 - `/setup`: the kit's checklist for wallet, network, balances and contract.
 
 With the dev server running, `pnpm example relay-check` sends one real gasless pledge through the
