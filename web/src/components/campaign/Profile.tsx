@@ -3,12 +3,11 @@
 import { campaignProfilesAbi } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import type { PublicClient } from "viem";
-import { useAccount, useConfig, usePublicClient } from "wagmi";
+import { useAccount, useConfig } from "wagmi";
 import { simulateContract, waitForTransactionReceipt, writeContract } from "wagmi/actions";
 import type { CampaignInfo } from "@/lib/campaign";
 import { explain } from "@/lib/errors";
-import { campaignHistory } from "@/lib/history";
+import { campaignHistory, peekHistory } from "@/lib/history";
 import { byteLength, checkProfile, PROFILE_LIMITS, safeLink, type CampaignProfile, type ProfileInput } from "@/lib/profile";
 import { useCampaignContract } from "./hooks";
 import { TxLink, TxList, type SessionTx } from "./ui";
@@ -250,29 +249,34 @@ export function ProfileForm({
 export function CampaignHistory({ c, refreshKey }: { c: CampaignInfo; refreshKey: number }) {
   const contract = useCampaignContract();
   const { net } = useNetwork();
-  const client = usePublicClient({ chainId: contract.chainId }) as PublicClient | undefined;
   const [progress, setProgress] = useState(0);
+  // Bumped by the Refresh button; refreshKey is bumped by the page after a transaction.
+  const [manual, setManual] = useState(0);
+  const rpcUrl = net.chain.rpcUrls.default.http[0];
+  const base = { rpcUrl, campaign: contract.address!, profiles: net.campaignProfiles, id: c.id };
   const q = useQuery({
-    queryKey: ["campaign-history", contract.chainId, contract.address, net.campaignProfiles, c.id.toString(), refreshKey],
-    enabled: Boolean(client && contract.address),
-    staleTime: 30_000,
+    queryKey: ["campaign-history", rpcUrl, contract.address, net.campaignProfiles, c.id.toString(), refreshKey + manual],
+    enabled: Boolean(contract.address),
+    staleTime: Infinity,
+    // A revisit in the same session renders straight from the in-memory cache.
+    initialData: () => (refreshKey + manual === 0 && contract.address ? peekHistory(base) : undefined),
     queryFn: () =>
-      campaignHistory(client!, {
-        campaign: contract.address!,
-        profiles: net.campaignProfiles,
-        id: c.id,
+      campaignHistory({
+        ...base,
         deployBlock: contract.deployBlock,
         decimals: contract.decimals,
         symbol: contract.symbol,
+        refresh: refreshKey + manual > 0,
         onProgress: setProgress,
       }),
+    placeholderData: (prev) => prev,
   });
 
   return (
     <section className="card stack" aria-label="Transaction history">
       <div className="row-between" style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         <h2>Transaction history</h2>
-        <button type="button" className="btn small secondary" disabled={q.isFetching} onClick={() => void q.refetch()}>
+        <button type="button" className="btn small secondary" disabled={q.isFetching} onClick={() => setManual((m) => m + 1)}>
           {q.isFetching ? "Reading…" : "Refresh"}
         </button>
       </div>
