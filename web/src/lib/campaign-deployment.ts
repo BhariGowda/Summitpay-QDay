@@ -14,3 +14,15 @@ export const campaignDeployment: { chainId: number; address: Address; deployBloc
   deployTx: record.contract.deployTx,
   deployCommit: record.contract.deployCommit,
 };
+
+/**
+ * Where CampaignProfiles (optional per-campaign metadata) lives on Aevum testnet, from the record
+ * `pnpm example campaign-profiles record-deploy` wrote. Absent from an older record: profiles are
+ * then simply not shown.
+ */
+export const campaignProfilesDeployment: { address: Address; deployBlock: bigint } | undefined = record.campaignProfiles
+  ? { address: getAddress(record.campaignProfiles.address), deployBlock: BigInt(record.campaignProfiles.deployBlock) }
+  : undefined;
+if (campaignProfilesDeployment && getAddress(record.campaignProfiles.campaign) !== campaignDeployment.address) {
+  throw new Error("deployments/aevum-testnet.json: campaignProfiles.campaign does not match contract.address");
+}

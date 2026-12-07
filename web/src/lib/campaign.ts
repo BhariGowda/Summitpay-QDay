@@ -114,7 +114,7 @@ export function newSalt(): Hex {
 // ------------------------------------------------------------- refund liability of a failed campaign
 
 /** Smallest block in [lo, hi] for which `test` is true, assuming it is monotone. hi + 1 if none. */
-async function firstBlock(lo: bigint, hi: bigint, test: (b: bigint) => Promise<boolean>): Promise<bigint> {
+export async function firstBlock(lo: bigint, hi: bigint, test: (b: bigint) => Promise<boolean>): Promise<bigint> {
   let a = lo;
   let z = hi + 1n;
   while (a < z) {

@@ -15,8 +15,23 @@ const campaignErrors: Record<string, string> = {
   NothingToRefund: "This wallet has nothing left to refund in this campaign.",
 };
 
-/** Turns wallet / RPC / revert errors into one sentence a user can act on. */
-export function explain(error: unknown): string {
+/** CampaignProfiles.sol's custom errors, in words. Some names match Campaign's but mean something else here. */
+const profileErrors: Record<string, string> = {
+  CampaignNotFound: "There is no campaign with this id, so it can't have a profile.",
+  NotBeneficiary: "Only this campaign's beneficiary can set or change its profile.",
+  EmptyTitle: "A profile needs a title.",
+  TitleTooLong: "The title is longer than 80 bytes.",
+  OrganizerTooLong: "The organizer is longer than 60 bytes.",
+  BioTooLong: "The bio is longer than 500 bytes.",
+  LinkTooLong: "The link is longer than 200 bytes.",
+  InvalidLinkScheme: "The link must start with https:// or http://.",
+};
+
+/**
+ * Turns wallet / RPC / revert errors into one sentence a user can act on. Pass `"profile"` for
+ * CampaignProfiles calls, whose error names overlap with Campaign's.
+ */
+export function explain(error: unknown, contract: "campaign" | "profile" = "campaign"): string {
   if (!(error instanceof Error)) return "Something went wrong. Try again.";
   // MetaMask won't add a network whose RPC URL another saved network already uses.
   const dup = /same RPC endpoint as existing network for chain \w+ \('([^']*)'\)/.exec(fullMessage(error));
@@ -28,6 +43,7 @@ export function explain(error: unknown): string {
       const name = revert.data?.errorName;
       if (name === "AlreadyPaid") return "This order is already paid. Start a new order.";
       if (name === "ZeroAmount") return "The amount must be more than zero.";
+      if (contract === "profile" && name && name in profileErrors) return profileErrors[name];
       if (name && name in campaignErrors) return campaignErrors[name];
       const reason = revert.reason ?? "";
       if (/invalid signature/i.test(reason)) return "The signature doesn't match this payment or amount. Sign again.";

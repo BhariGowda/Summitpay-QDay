@@ -1,6 +1,6 @@
 import { isAddress, type Address, type Chain } from "viem";
 import { aevumFork, aevumTestnet, localAnvil } from "@aevum-kit/aevum";
-import { campaignDeployment } from "./campaign-deployment";
+import { campaignDeployment, campaignProfilesDeployment } from "./campaign-deployment";
 
 export type NetworkKey = "aevum" | "fork" | "local";
 
@@ -17,6 +17,8 @@ export interface Network {
   campaign?: Address;
   /** Block Campaign was deployed in. Event scans never start earlier. */
   campaignDeployBlock?: bigint;
+  /** CampaignProfiles for that Campaign: optional metadata. Unset means no profiles are shown. */
+  campaignProfiles?: Address;
   /** Explorer links only make sense on the real testnet. */
   hasExplorer: boolean;
 }
@@ -34,6 +36,7 @@ const all: Record<NetworkKey, Network> = {
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM),
     campaign: campaignDeployment.address,
     campaignDeployBlock: campaignDeployment.deployBlock,
+    campaignProfiles: campaignProfilesDeployment?.address,
     hasExplorer: true,
   },
   fork: {
@@ -45,6 +48,10 @@ const all: Record<NetworkKey, Network> = {
     // A fork copies Aevum's state, so the testnet Campaign is already there at the same address.
     campaign: address(process.env.NEXT_PUBLIC_CAMPAIGN_FORK) ?? campaignDeployment.address,
     campaignDeployBlock: address(process.env.NEXT_PUBLIC_CAMPAIGN_FORK) ? undefined : campaignDeployment.deployBlock,
+    // Same for CampaignProfiles, but only while the fork uses the testnet Campaign it points at.
+    campaignProfiles:
+      address(process.env.NEXT_PUBLIC_CAMPAIGN_PROFILES_FORK) ??
+      (address(process.env.NEXT_PUBLIC_CAMPAIGN_FORK) ? undefined : campaignProfilesDeployment?.address),
     hasExplorer: false,
   },
   local: {
@@ -54,6 +61,7 @@ const all: Record<NetworkKey, Network> = {
     checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_LOCAL),
     deployBlock: undefined,
     campaign: address(process.env.NEXT_PUBLIC_CAMPAIGN_LOCAL),
+    campaignProfiles: address(process.env.NEXT_PUBLIC_CAMPAIGN_PROFILES_LOCAL),
     hasExplorer: false,
   },
 };
