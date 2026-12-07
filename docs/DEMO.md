@@ -177,3 +177,87 @@ because backer 2 had already pledged all of its tUSD8.
 Campaign #3 was left as it is. After its deadline it is successful and 0.1 tUSD8 waits in the
 contract for the beneficiary to withdraw. Deployer after this run: 0.888486215 tQDAY and 3 tUSD8,
 above the 0.5 tQDAY / 1 tUSD8 floor.
+
+## Campaign Profiles
+
+`contracts/src/CampaignProfiles.sol` is a second contract that lets each campaign's beneficiary
+attach a title, organizer, bio and link to their campaign. It reads the deployed Campaign above
+(`getCampaign(id).beneficiary`) to decide who may write, and never writes to it: Campaign was not
+changed or redeployed, and its goals, deadlines, beneficiaries, pledges and payouts are exactly
+as before. The web app shows profiles on the campaign list and the campaign page.
+
+Profiles are **asserted by the beneficiary, not verified**. Nothing checks that the organizer is
+who they say. The beneficiary can replace a profile at any time; the old values stay in the
+transaction history. See [SECURITY.md](SECURITY.md#campaign-profiles).
+
+| | |
+|---|---|
+| CampaignProfiles | [`0x3D0E0Ad166CA0F6fB231644B11C38Ca4f9298ba3`](https://explorer-test.qday.info/address/0x3D0E0Ad166CA0F6fB231644B11C38Ca4f9298ba3) |
+| Deploy tx | [`0x3ac70fd9…2a522d`](https://explorer-test.qday.info/tx/0x3ac70fd9be10a1c52fcf4c5892ed3e4878dc6bcb9f7f6265ad878d0feb2a522d), block 5087977, status 1, gas 763,906 |
+| Constructor argument | Campaign [`0x69C55160949e1A3F3D343f1d56ea488486Eba5c4`](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4); `campaign()` on the deployed contract returns it |
+| Source | `contracts/src/CampaignProfiles.sol` at commit `7383d6c6bfbd91caff7b27a248681516c2959f3f` (clean tree at deploy) |
+| Deployer | `0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617` |
+
+Not verified on the explorer (no verifier on Aevum yet). Instead, the deployed runtime code was
+compared byte for byte with a local solc 0.8.24 / Shanghai build of the deploy commit, with the
+immutable Campaign address filled in: identical (`runtimeMatchesBuild` in the record).
+
+Before deploying: unit, fuzz and fork suites passing, `check-shanghai` passing, the keystore
+resolving to the deployer address, and a gas estimate of 993,077 (doubled for margin) leaving the
+deployer at no less than 0.8865 tQDAY and 3 tUSD8, above the 0.5 tQDAY / 1 tUSD8 floor. The
+deployer ended at 0.887722309 tQDAY and 3 tUSD8.
+
+### Profiles set
+
+Sent with `pnpm example campaign-profiles set` from the beneficiary wallet (demo mnemonic index 3,
+`0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE`), which `getCampaign` returns as the beneficiary of campaigns 1, 2 and 3.
+All three ids exist, so none was blocked. Before sending, the script estimated each transaction
+and checked the wallet could pay for all three with a 30% margin and still keep gas for one
+later `withdraw` of campaign #3 (about 80k gas). Its balance went from 0.019920457 to
+0.018696929 tQDAY.
+
+| What | Block | Gas | Tx |
+|---|---|---|---|
+| Beneficiary sets the profile of campaign #1 | 5088144 | 445,923 | [`0xafcfc625…ab28b2`](https://explorer-test.qday.info/tx/0xafcfc625cefe031a98831e7b63017ef7ad1b3ae54a845aeaf3a18cc1edab28b2) |
+| Beneficiary sets the profile of campaign #2 | 5088146 | 377,602 | [`0x52c80a31…46c388`](https://explorer-test.qday.info/tx/0x52c80a31ff8f7f333e490887f7e3f2722a17e76e68a78df608b7b13dd946c388) |
+| Beneficiary sets the profile of campaign #3 | 5088150 | 400,003 | [`0xf370daae…351abd`](https://explorer-test.qday.info/tx/0xf370daae9fbb85478da55264c76bb38bbb05df84459c90d334e032b89a351abd) |
+
+Each one: receipt status 1 from viem and from `cast receipt`, sent from the beneficiary, one
+`ProfileSet(id, beneficiary)` event, and `getProfile(id)` read back afterwards with all four
+fields equal to what was sent and `updatedAt` equal to the block time.
+`pnpm example campaign-profiles verify` re-checks all of it.
+
+After the profiles were set, `getCampaign` for ids 1 to 3 returned the same values as before,
+and campaign #3 is still successful and not withdrawn: its 0.1 tUSD8 is still waiting for the
+beneficiary.
+
+The profiles are demonstration data. Campaign #1's bio says plainly that it is a testnet
+demonstration with test tokens and not a live fundraise, and it describes an expedition that has
+not happened yet.
+
+**Campaign #1**
+
+| Field | Value |
+|---|---|
+| Title | EverestOrBust: Spring 2027 Everest summit |
+| Organizer | Bhari |
+| Bio | Preparing for a spring 2027 attempt on Everest (8,849 m). The plan covers endurance training, acclimatisation climbs, permits and logistics; the expedition has not happened yet. This campaign is a testnet demonstration on QDay Aevum using test tokens (tUSD8). It is not a live fundraise and pledges have no real-world value. |
+| Link | https://github.com/BhariGowda |
+
+**Campaign #2**
+
+| Field | Value |
+|---|---|
+| Title | Demo campaign 2: the refund path |
+| Organizer | SummitPay demo |
+| Bio | Test campaign that shows the all-or-nothing refund path: it missed its 3 tUSD8 goal, so each backer took back exactly what they pledged. Testnet demonstration with test tokens only, not a real fundraise. |
+| Link | https://github.com/BhariGowda/Summitpay-QDay |
+
+**Campaign #3**
+
+| Field | Value |
+|---|---|
+| Title | Demo campaign 3: a gasless pledge |
+| Organizer | SummitPay demo |
+| Bio | Test campaign used to check the web app's gasless pledge relay: the backer signed, a relayer paid the gas, and the pledge met the 0.1 tUSD8 goal. Testnet demonstration with test tokens only, not a real fundraise. |
+| Link | https://github.com/BhariGowda/Summitpay-QDay |
