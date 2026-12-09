@@ -39,10 +39,10 @@ export function relayerFor(net: Network): PrivateKeyAccount | undefined {
 }
 
 /**
- * Gas one relayed transaction gets budgeted, with headroom. pledgeWithAuthorization used about
- * 120k on Aevum (docs/DEMO.md), payWithAuthorization less.
+ * Gas one relayed transaction gets budgeted, with headroom. The relayed pledges in docs/DEMO.md used
+ * 119,628 to 153,828 gas on Aevum.
  */
-const RELAY_GAS = 150_000n;
+const RELAY_GAS = 200_000n;
 /** Gasless mode is reported off once the relayer can no longer pay for this many transactions. */
 const MIN_FUNDED_TXS = 3n;
 
