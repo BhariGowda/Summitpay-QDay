@@ -370,5 +370,20 @@
       }
     ],
     "beneficiary": "0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE"
+  },
+  "hostedApp": {
+    "url": "https://summitpay.vercel.app",
+    "host": "Vercel",
+    "deployedIso": "2026-12-09",
+    "relayer": "0xd0B4292021a1Fee28d864d020611A26Db9120Be9",
+    "relayerNote": "Fresh wallet used only by the hosted relay route. Its key is a sensitive Vercel production environment variable, never in the repo. Kept at a small balance on purpose, see docs/SECURITY.md.",
+    "relayerFunding": {
+      "label": "Deployer sends the hosted relayer 0.05 tQDAY",
+      "hash": "0xf1ba503272a53e866693b8737ca57ad2e7fac18282c7b7c6a6d7bb43ed75d8e4",
+      "from": "0xCdDabEAE7882bfF844d4feB5676f55e4F75FC617",
+      "block": "5295132",
+      "gasUsed": "21000",
+      "explorer": "https://explorer-test.qday.info/tx/0xf1ba503272a53e866693b8737ca57ad2e7fac18282c7b7c6a6d7bb43ed75d8e4"
+    }
   }
 }
