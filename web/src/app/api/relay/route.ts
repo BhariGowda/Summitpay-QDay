@@ -7,7 +7,10 @@ import {
   claimInFlight,
   clientIp,
   fail,
+  fundingReason,
+  isChainId,
   isDev,
+  isJsonObject,
   isUint,
   limited,
   MAX_WINDOW_SECONDS,
@@ -41,21 +44,36 @@ export async function GET(req: Request) {
   const net = networkFor(new URL(req.url).searchParams.get("chainId"));
   const account = net ? relayerFor(net) : undefined;
   if (!net || !account || !net.checkout) return NextResponse.json({ enabled: false, reason: "not-configured", relayer: account?.address ?? null, balance: null });
-  const { balance, funded } = await relayerFunding(net, account.address);
-  return NextResponse.json({ enabled: funded, reason: funded ? null : "low-balance", relayer: account.address, balance: balance?.toString() ?? null });
+  const funding = await relayerFunding(net, account.address);
+  return NextResponse.json({ enabled: funding.funded, reason: fundingReason(funding), relayer: account.address, balance: funding.balance?.toString() ?? null });
 }
 
 export async function POST(req: Request) {
   if (limited(`ip:${clientIp(req)}`, PER_IP_PER_MINUTE)) return fail("Too many requests. Wait a minute.", 429);
 
-  let body: Record<string, unknown>;
+  let parsed: unknown;
   try {
-    body = await req.json();
+    parsed = await req.json();
   } catch {
     return fail("Invalid JSON.");
   }
+  // null, arrays, strings and numbers are valid JSON but not a request.
+  if (!isJsonObject(parsed)) return fail("invalid body");
+  const body = parsed;
 
-  // Only networks the app is configured for, and only their Checkout.
+  // Shape of every field before anything uses it.
+  const { orderId, from, amount, validAfter, validBefore, signature } = body;
+  if (
+    !(typeof orderId === "string" && isHex(orderId) && orderId.length === 66) ||
+    !(typeof from === "string" && isAddress(from)) ||
+    !isUint(amount) || !isUint(validAfter) || !isUint(validBefore) ||
+    !(typeof signature === "string" && isHex(signature))
+  ) {
+    return fail("Malformed payment request.");
+  }
+
+  // Only networks the app is configured for, and only their Checkout. No chainId means the default.
+  if (body.chainId !== undefined && !isChainId(body.chainId)) return fail("Invalid chainId.");
   const net = networkFor(body.chainId);
   if (!net) return fail("This network isn't enabled in the app.");
   const account = relayerFor(net);
@@ -70,15 +88,6 @@ export async function POST(req: Request) {
     );
   }
 
-  const { orderId, from, amount, validAfter, validBefore, signature } = body;
-  if (
-    !(typeof orderId === "string" && isHex(orderId) && orderId.length === 66) ||
-    !(typeof from === "string" && isAddress(from)) ||
-    !isUint(amount) || !isUint(validAfter) || !isUint(validBefore) ||
-    !(typeof signature === "string" && isHex(signature))
-  ) {
-    return fail("Malformed payment request.");
-  }
   if (BigInt(amount) !== parseUnits(priceOf(orderId), TUSD8_DECIMALS)) return fail("The amount doesn't match this order's price.");
   const now = BigInt(Math.floor(Date.now() / 1000));
   if (BigInt(validBefore) > now + MAX_WINDOW_SECONDS) return fail("Signature window is too long (max 1 hour).");

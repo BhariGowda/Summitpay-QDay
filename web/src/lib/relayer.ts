@@ -49,23 +49,33 @@ const MIN_FUNDED_TXS = 3n;
 export interface RelayerFunding {
   /** Relayer balance in wei, or null if the RPC couldn't be read. */
   balance: bigint | null;
-  /** False once the balance can't cover MIN_FUNDED_TXS relays at the current gas price. */
+  /** False once the balance can't cover MIN_FUNDED_TXS relays at the current gas price, or when it couldn't be read. */
   funded: boolean;
+  /** Why funded is false: "low-balance", or "unknown" when the RPC read failed. Null when funded. */
+  reason: "low-balance" | "unknown" | null;
 }
 
 /**
  * Whether the relayer can still pay for gas on `net`. The status routes use this so the app falls back
- * to Standard mode before a send fails. If the RPC can't be read, this says funded: the send path
- * still catches "insufficient funds" and answers 503.
+ * to Standard mode before a send fails. If the RPC can't be read, this fails closed (funded: false,
+ * reason "unknown"), so the app offers Standard mode until the status can be read again. The send
+ * path still catches "insufficient funds" on its own and answers 503.
  */
 export async function relayerFunding(net: Network, address: Address): Promise<RelayerFunding> {
   try {
     const client = createPublicClient({ chain: net.chain, transport: http() });
     const [balance, gasPrice] = await Promise.all([client.getBalance({ address }), client.getGasPrice()]);
-    return { balance, funded: balance >= gasPrice * RELAY_GAS * MIN_FUNDED_TXS };
+    const funded = balance >= gasPrice * RELAY_GAS * MIN_FUNDED_TXS;
+    return { balance, funded, reason: funded ? null : "low-balance" };
   } catch {
-    return { balance: null, funded: true };
+    return { balance: null, funded: false, reason: "unknown" };
   }
+}
+
+/** The reason a status route reports when gasless is off because of the relayer's funding. */
+export function fundingReason(f: RelayerFunding): "low-balance" | "status-unknown" | null {
+  if (f.funded) return null;
+  return f.reason === "unknown" ? "status-unknown" : "low-balance";
 }
 
 // ---- in-memory limits (see the note at the top) ----
@@ -123,6 +133,11 @@ export function clientIp(req: Request): string {
 }
 
 export const isUint = (v: unknown): v is string => typeof v === "string" && /^\d{1,78}$/.test(v);
+/** A JSON request body the relay routes accept: a non-null object that is not an array. */
+export const isJsonObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** A chain id field: a positive safe integer, or a decimal string. */
+export const isChainId = (v: unknown): v is number | string =>
+  (typeof v === "number" && Number.isSafeInteger(v) && v > 0) || isUint(v);
 export const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 /** The configured network a request is for. No chainId means the default network. */

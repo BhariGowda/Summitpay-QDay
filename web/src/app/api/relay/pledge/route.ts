@@ -18,7 +18,10 @@ import {
   claimInFlight,
   clientIp,
   fail,
+  fundingReason,
+  isChainId,
   isDev,
+  isJsonObject,
   isUint,
   limited,
   MAX_WINDOW_SECONDS,
@@ -66,8 +69,9 @@ function minPledge(): bigint {
 
 /**
  * GET /api/relay/pledge?chainId=… tells the app whether gasless pledges are available on that network.
- * reason says why not: "not-configured" (no relayer key or no Campaign) or "low-balance" (the relayer
- * can't pay for a few more pledges). Either way the app offers Standard mode only.
+ * reason says why not: "not-configured" (no relayer key or no Campaign), "low-balance" (the relayer
+ * can't pay for a few more pledges) or "status-unknown" (its balance couldn't be read, so it fails
+ * closed). In every case the app offers Standard mode only.
  */
 export async function GET(req: Request) {
   const net = networkFor(new URL(req.url).searchParams.get("chainId"));
@@ -75,10 +79,11 @@ export async function GET(req: Request) {
   if (!net || !account || !net.campaign) {
     return NextResponse.json({ enabled: false, reason: "not-configured", relayer: null, balance: null, minPledge: null });
   }
-  const { balance, funded } = await relayerFunding(net, account.address);
+  const funding = await relayerFunding(net, account.address);
+  const { balance, funded } = funding;
   return NextResponse.json({
     enabled: funded,
-    reason: funded ? null : "low-balance",
+    reason: fundingReason(funding),
     relayer: account.address,
     balance: balance?.toString() ?? null,
     minPledge: funded ? minPledge().toString() : null,
@@ -88,15 +93,18 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (limited(`ip:${clientIp(req)}`, PER_IP_PER_MINUTE)) return fail("Too many requests. Wait a minute.", 429);
 
-  let body: Record<string, unknown>;
+  let parsed: unknown;
   try {
-    body = await req.json();
+    parsed = await req.json();
   } catch {
     return fail("Invalid JSON.");
   }
+  // null, arrays, strings and numbers are valid JSON but not a request.
+  if (!isJsonObject(parsed)) return fail("invalid body");
+  const body = parsed;
 
   // The chain id is required here: a pledge signature is only valid on one chain.
-  if (typeof body.chainId !== "number" && !isUint(body.chainId)) return fail("Missing chainId.");
+  if (!isChainId(body.chainId)) return fail("Missing chainId.");
   const net = networkFor(body.chainId);
   if (!net) return fail("This network isn't enabled in the app.");
   const account = relayerFor(net);

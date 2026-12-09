@@ -21,8 +21,8 @@ const DEADLINE_MARGIN = 30n;
 
 interface RelayStatus {
   enabled: boolean;
-  /** Why gasless is off: no relayer on this server, or the relayer is too low on gas to send more. */
-  reason?: "not-configured" | "low-balance" | null;
+  /** Why gasless is off: no relayer on this server, the relayer is too low on gas, or its status couldn't be read. */
+  reason?: "not-configured" | "low-balance" | "status-unknown" | null;
   relayer: string | null;
   minPledge: string | null;
 }
@@ -227,9 +227,11 @@ export function PledgePanel({ c, now, onPledged }: { c: CampaignInfo; now: bigin
                   ? "Checking the relayer…"
                   : relay.data?.reason === "low-balance"
                     ? "Off for now: the relayer is low on tQDAY. Standard mode still works."
-                    : relay.isError
-                      ? "Off: the relayer status couldn't be checked. Standard mode still works."
-                      : "Off: no relayer is configured on this server.",
+                    : relay.data?.reason === "status-unknown"
+                      ? "Gasless is unavailable right now (relayer status unknown). Standard mode still works."
+                      : relay.isError
+                        ? "Off: the relayer status couldn't be checked. Standard mode still works."
+                        : "Off: no relayer is configured on this server.",
             },
             { id: "standard", title: "Standard", tag: "approve + pledge", desc: "Two wallet transactions. You pay gas in tQDAY." },
           ] as const
