@@ -4,7 +4,7 @@ All-or-nothing crowdfunding in tUSD8 on QDay Aevum testnet, with gasless pledges
 
 ## 60-second view
 
-Demo video: VIDEO_URL_TBD
+Demo video: [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM)
 
 ![The campaigns page on Aevum testnet before campaign #4 was created, showing three campaigns: one withdrawn, one refunded, one successful](docs/screenshot-campaigns.png)
 
@@ -34,7 +34,7 @@ Built for Aevum Builder Challenge #1 on DoraHacks.
 | Contracts deployed on QDay Aevum testnet (chain ID 44005) | Campaign [`0x69C5…a5c4`](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4) and CampaignProfiles [`0x3D0E…8ba3`](https://explorer-test.qday.info/address/0x3D0E0Ad166CA0F6fB231644B11C38Ca4f9298ba3). See [Live on Aevum testnet](#live-on-aevum-testnet). |
 | Deployed source is identifiable | Campaign from commit [`a0b852d`](https://github.com/BhariGowda/Summitpay-QDay/commit/a0b852d95829beb608766c734b8799c8524ce4a7), CampaignProfiles from [`7383d6c`](https://github.com/BhariGowda/Summitpay-QDay/commit/7383d6c6bfbd91caff7b27a248681516c2959f3f), both clean trees at deploy |
 | Working demo on chain | 32 transactions, all receipt status 1, with explorer links in [docs/DEMO.md](docs/DEMO.md#transactions): the first two campaigns, the [relay check](docs/DEMO.md#frontend-relay-check), the [profiles](docs/DEMO.md#profiles-set) and the [video run](docs/DEMO.md#video-demo-transactions) |
-| Demo video | VIDEO_URL_TBD |
+| Demo video | [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM) |
 | Open source, reused code credited | MIT [LICENSE](LICENSE), built on qday-io/aevum-starter-kit (see [Credits](#credits)), third-party licenses in [NOTICE.md](NOTICE.md) |
 
 ## Why
