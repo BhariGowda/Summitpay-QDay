@@ -153,6 +153,35 @@ unwithdrawn funds of successful ones.
 - **Smart contract wallets.** Campaign calls the `(v, r, s)` form of `receiveWithAuthorization`.
   Whether tUSD8 accepts ERC-1271 signatures through that form was not tested here.
 
+## Hosted app relayer
+
+The copy of the web app at https://summitpay.vercel.app runs the relay route as Vercel serverless
+functions. Its relayer is a wallet used only by the hosted app,
+`0xd0B4292021a1Fee28d864d020611A26Db9120Be9` (demo mnemonic index 5). Its key exists only as a
+sensitive Vercel production environment variable: it is not in the repo, in any file, or in the
+local `web/.env.local`, whose relayer (index 4) is a different wallet.
+
+- **The in-memory limits are per instance.** The per-IP and per-backer rate limits, the daily
+  transaction cap and the in-flight guard in `web/src/lib/relayer.ts` live in process memory. On
+  serverless every instance has its own copy and loses it on a cold start, so a caller whose
+  requests land on several instances gets more than the stated limits, and two instances could
+  both submit the same signature (the second reverts and costs gas). No shared store was added.
+  `TRUSTED_IP_HEADER` is set to `x-vercel-forwarded-for`, so the per-IP limit at least keys on the
+  address Vercel saw rather than a header the client wrote.
+- **The relayer is kept at a tiny balance on purpose.** It was funded with 0.05 tQDAY. At the
+  1 gwei gas price Aevum reported on 2026-12-09, and the 119,628 to 153,828 gas the relayed pledges
+  in [DEMO.md](DEMO.md) used, that pays for roughly 300 pledges. The worst case of abuse is that
+  balance spent on gas. The route only ever calls `pledgeWithAuthorization` on the configured
+  Campaign and simulates first, so a bad signature costs nothing, and each transaction it does send
+  is a real pledge of at least 0.01 tUSD8 that a backer signed and holds. It cannot move anyone's
+  tokens anywhere else.
+- **Running dry degrades to Standard pledges.** `GET /api/relay/pledge` reads the relayer's balance
+  and reports `enabled: false` with `reason: "low-balance"` once it can't pay for three more relays
+  at the current gas price. The pledge panel then offers Standard mode only and says why. A send that
+  still hits "insufficient funds" gets a 503 telling the backer to use Standard mode. Standard
+  pledges (approve, then pledge, from the backer's own wallet) never touch the relayer and keep
+  working whatever its balance.
+
 ## Campaign Profiles
 
 `contracts/src/CampaignProfiles.sol` is a separate contract that stores optional metadata for
