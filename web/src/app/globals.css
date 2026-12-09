@@ -76,7 +76,7 @@ main.shell { padding-top: 48px; padding-bottom: 72px; display: flex; flex-direct
 .topbar { border-bottom: 1px solid var(--line); background: var(--bg-bar); }
 .topbar .shell { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-top: 14px; padding-bottom: 14px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
-.brand-mark { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, #60f2ff 0%, #0257ff 55%, #ffa768 100%); }
+.brand-mark { display: block; width: 26px; height: 26px; flex: none; }
 .brand-name { font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
 .nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto; }
 .nav a { padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-weight: 500; }

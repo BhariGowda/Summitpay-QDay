@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 import { networks, repoUrl } from "@/lib/env";
-import { GitHubIcon } from "./Icons";
+import { GitHubIcon, LogoMark } from "./Icons";
 import { useNetwork } from "@/lib/network";
 
 // The kit's Checkout and Activity pages still work at /checkout and /activity; they are left out
@@ -27,7 +27,7 @@ export function Header() {
       <header className="topbar">
         <div className="shell">
           <Link href="/campaigns" className="brand">
-            <span className="brand-mark" aria-hidden="true" />
+            <LogoMark />
             <span className="brand-name">SummitPay</span>
           </Link>
           <nav className="nav" aria-label="Main">
