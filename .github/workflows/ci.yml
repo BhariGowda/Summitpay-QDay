@@ -31,7 +31,11 @@ jobs:
       - name: Shanghai opcode check
         run: node tools/check-shanghai.mjs contracts/out
       - name: Unit, fuzz and invariant tests
-        run: cd contracts && forge test --no-match-path 'test/fork/*' -vv
+        shell: bash
+        run: cd contracts && forge test --no-match-path 'test/fork/*' -vv 2>&1 | tee "$RUNNER_TEMP/forge-local.log"
+      - name: Test summary (local)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/test-summary.sh "Local tests (unit, fuzz, invariant)" "$RUNNER_TEMP/forge-local.log"
       - name: Install JS packages
         run: pnpm install --frozen-lockfile
       - name: Typecheck
@@ -56,4 +60,7 @@ jobs:
         with:
           version: v1.7.1
       - name: Fork tests (real tUSD8 and deployed Campaign on Aevum)
-        run: .github/scripts/fork-tests.sh https://rpc-test.qday.info
+        run: .github/scripts/fork-tests.sh https://rpc-test.qday.info "$RUNNER_TEMP/forge-fork.log"
+      - name: Test summary (fork)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/test-summary.sh "Fork tests against Aevum testnet" "$RUNNER_TEMP/forge-fork.log"

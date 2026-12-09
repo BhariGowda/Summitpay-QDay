@@ -19,15 +19,15 @@ Demo video: [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM)
   #3 has been withdrawn. #4 reached its 0.2 tUSD8 goal; its deadline is 2026-12-10 13:10 UTC,
   after which it is successful and awaits withdrawal. Current state of all four:
   [docs/DEMO.md](docs/DEMO.md#current-state).
-- **32 confirmed demo transactions.** Every one is listed in [docs/DEMO.md](docs/DEMO.md) with an
-  explorer link, and all 32 return receipt status 1. 23 of them are also in the machine-readable
-  record, [deployments/aevum-testnet.json](deployments/aevum-testnet.json).
+- **[32 confirmed demo transactions](docs/DEMO.md).** Every one is listed in
+  [docs/DEMO.md](docs/DEMO.md) with an explorer link, and all 32 return receipt status 1. 23 of them
+  are also in the machine-readable record, [deployments/aevum-testnet.json](deployments/aevum-testnet.json).
 - **Gasless pledges with zero tQDAY.** Backer 2 made three gasless pledges: 0.5 tUSD8 on
   campaign #1 (relayed by the demo script), then 0.1 tUSD8 on #3 and 0.2 tUSD8 on #4 through the
   web app's relay route. It still has nonce 0 and a tQDAY balance of 0.
-- **Verify it yourself.** [docs/VERIFY.md](docs/VERIFY.md) has copy-paste `cast` commands that
-  read both contracts over the public RPC with no wallet, and a byte-for-byte match of their
-  deployed code against a build of the deploy commits.
+- **[Verify it yourself](docs/VERIFY.md).** [docs/VERIFY.md](docs/VERIFY.md) has copy-paste `cast`
+  commands that read both contracts over the public RPC with no wallet, and a byte-for-byte match
+  of their deployed code against a build of the deploy commits.
 - **Tested.** SummitPay's own contracts have 87 local tests (unit, fuzz, invariant) and 16 fork
   tests against the live tUSD8 and the deployed Campaign, all passing. See [Tests](#tests).
 
@@ -208,7 +208,9 @@ Summary of [docs/SECURITY.md](docs/SECURITY.md), which has the full threat model
 
 ## Tests
 
-SummitPay's own contracts: **87 local tests and 16 fork tests, all passing.**
+SummitPay's own contracts: **87 local tests and 16 fork tests, all passing.** Each push re-runs
+these in [public CI](https://github.com/BhariGowda/Summitpay-QDay/actions/workflows/ci.yml); the
+counts appear in the run summary under Actions.
 
 | Suite | File | Tests |
 |---|---|---|

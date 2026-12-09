@@ -5,7 +5,8 @@
 # forge could not reach the RPC, or every failing test failed on an RPC error. Any other failure,
 # including a single test that failed on an assertion, fails straight away with no retry.
 #
-# Usage: .github/scripts/fork-tests.sh [rpc-url]
+# Usage: .github/scripts/fork-tests.sh [rpc-url] [log-file]
+# The last attempt's forge output is kept in log-file when one is given.
 set -uo pipefail
 
 RPC_URL="${1:-https://rpc-test.qday.info}"
@@ -17,8 +18,12 @@ MAX_ATTEMPTS=3
 NETWORK_RE='error sending request|could not instantiate forked environment|Max retries exceeded|HTTP error [0-9]{3}|Connection refused|connection (reset|closed)|dns error|failed to lookup address|timed out|backend: failed'
 
 cd "$(dirname "$0")/../../contracts"
-log="$(mktemp)"
-trap 'rm -f "$log"' EXIT
+if [ -n "${2:-}" ]; then
+  log="$2"
+else
+  log="$(mktemp)"
+  trap 'rm -f "$log"' EXIT
+fi
 
 for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
   echo "::group::Fork tests, attempt $attempt of $MAX_ATTEMPTS"
