@@ -208,9 +208,10 @@ Summary of [docs/SECURITY.md](docs/SECURITY.md), which has the full threat model
 
 ## Tests
 
-SummitPay's own contracts: **87 local tests and 16 fork tests, all passing.** Each push re-runs
-these in [public CI](https://github.com/BhariGowda/Summitpay-QDay/actions/workflows/ci.yml); the
-counts appear in the run summary under Actions.
+SummitPay's own contracts: **87 local tests and 16 fork tests, all passing.** In
+[public CI](https://github.com/BhariGowda/Summitpay-QDay/actions/workflows/ci.yml) the local tests
+re-run on every push and the fork tests on every push to `main`; the counts appear in the run
+summary under Actions.
 
 | Suite | File | Tests |
 |---|---|---|

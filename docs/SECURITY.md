@@ -181,6 +181,11 @@ local `web/.env.local`, whose relayer (index 4) is a different wallet.
   still hits "insufficient funds" gets a 503 telling the backer to use Standard mode. Standard
   pledges (approve, then pledge, from the backer's own wallet) never touch the relayer and keep
   working whatever its balance.
+- **Malformed requests and unknown status fail closed.** Both relay routes answer 400 `invalid body`
+  to any JSON body that is not an object (`null`, an array, a string, a number) and check each
+  field's type before using it, so nothing is sent. If the relayer's balance can't be read, the
+  status route reports `enabled: false` with `reason: "status-unknown"` and the app offers Standard
+  mode only.
 
 **Before real funds.** The current relayer design is for testnet only. Its tiny balance limits
 the damage abuse can do; it does not make the limits hold. Before a relayer pays gas with anything
