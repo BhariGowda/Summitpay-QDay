@@ -1,0 +1,15 @@
+# Never upload local secrets. Production env vars live in the Vercel project.
+.env*
+!.env.example
+!**/.env.example
+
+# Build output and installs: Vercel installs and builds from scratch.
+node_modules
+.next
+*.tsbuildinfo
+
+# Foundry: not needed to build the web app.
+contracts/lib
+contracts/out
+contracts/cache
+contracts/broadcast
