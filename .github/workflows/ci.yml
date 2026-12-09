@@ -2,42 +2,58 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  contracts:
+  # Everything that needs no network beyond installing tools: contracts (unit, fuzz, invariant),
+  # the Shanghai opcode check, and the web app (typecheck, lint, production build).
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
         with:
-          version: stable
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Build
-        run: cd contracts && forge build --sizes
-      - name: Shanghai opcode check
-        run: node tools/check-shanghai.mjs contracts/out
-      - name: Unit tests
-        run: cd contracts && forge test --no-match-path 'test/fork/*' -vv
-      - name: Fork tests (real tUSD8 on Aevum)
-        # Uses the public RPC; skip with a failing network rather than block the PR.
-        continue-on-error: true
-        run: cd contracts && forge test --match-path 'test/fork/*' --fork-url https://rpc-test.qday.info -vv
-
-  web:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+          version: v1.7.1
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm -r typecheck
-      - run: pnpm build
+      - name: Build contracts
+        run: cd contracts && forge build --sizes
+      - name: Shanghai opcode check
+        run: node tools/check-shanghai.mjs contracts/out
+      - name: Unit, fuzz and invariant tests
+        run: cd contracts && forge test --no-match-path 'test/fork/*' -vv
+      - name: Install JS packages
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -r typecheck
+      - name: Lint web
+        run: pnpm --filter web lint
+      - name: Build web
+        run: pnpm build
+
+  # Fork suites against the real tUSD8 and the deployed Campaign on Aevum testnet, through the
+  # public RPC. Only on pushes to main and manual runs. RPC and network errors are retried (up to
+  # 3 attempts); a failing test fails the job.
+  fork:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.7.1
+      - name: Fork tests (real tUSD8 and deployed Campaign on Aevum)
+        run: .github/scripts/fork-tests.sh https://rpc-test.qday.info

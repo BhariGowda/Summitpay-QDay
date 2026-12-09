@@ -227,6 +227,12 @@ and `node tools/check-shanghai.mjs` passes on all 8 bytecode blobs from `contrac
 
 Front end: typecheck, lint (0 errors) and the production `next build` pass.
 
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the local tests on every push and
+pull request: unit, fuzz and invariant, the Shanghai check, and the web typecheck, lint and build.
+The fork tests run on every push to `main` (or by hand) against the public RPC. Only RPC or network
+errors are retried, up to 3 attempts; a failing test fails the run
+([`.github/scripts/fork-tests.sh`](.github/scripts/fork-tests.sh)).
+
 ```bash
 # unit, fuzz and invariant (no network)
 cd contracts && forge test --no-match-path 'test/fork/*' -vv      # or: make test
