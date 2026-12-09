@@ -182,6 +182,16 @@ local `web/.env.local`, whose relayer (index 4) is a different wallet.
   pledges (approve, then pledge, from the backer's own wallet) never touch the relayer and keep
   working whatever its balance.
 
+**Before real funds.** The current relayer design is for testnet only. Its tiny balance limits
+the damage abuse can do; it does not make the limits hold. Before a relayer pays gas with anything
+of value, the per-IP and per-backer rate limits, the daily cap and the in-flight guard need to move
+from process memory to shared, durable storage (a KV store, for example), so every instance sees the
+same counts. Each submission should first claim an idempotency key per authorization nonce with an
+atomic set-if-absent, the same `chain:backer:nonce` the in-flight guard already uses, so that a
+signature is submitted at most once across all instances. Without that, the failure mode today is
+wasted gas, not lost funds: tUSD8 marks each EIP-3009 nonce used, so the same signature can only
+ever pledge once, and a second submission from another instance reverts.
+
 ## Campaign Profiles
 
 `contracts/src/CampaignProfiles.sol` is a separate contract that stores optional metadata for

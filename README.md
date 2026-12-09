@@ -351,6 +351,9 @@ offers browser extension wallets only, without a WalletConnect QR code.
   refund totals) with an indexer.
 - Add a post-quantum authorization path for gasless pledges, since the EIP-3009 path is ECDSA
   (see [Security](#security)).
+- Move the hosted relayer's rate limits, daily cap and in-flight guard to shared, durable storage,
+  with an atomic idempotency key per authorization nonce, before it pays gas with anything of value
+  (see [docs/SECURITY.md](docs/SECURITY.md#hosted-app-relayer)).
 - Get an external audit before any real funds are involved.
 
 ## Credits
