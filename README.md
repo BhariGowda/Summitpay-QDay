@@ -2,6 +2,39 @@
 
 All-or-nothing crowdfunding in tUSD8 on QDay Aevum testnet, with gasless pledges.
 
+## 60-second view
+
+Demo video: VIDEO_URL_TBD
+
+![The campaigns page on Aevum testnet, showing three campaigns: one withdrawn, one refunded, one successful](docs/screenshot-campaigns.png)
+
+- **Live on Aevum testnet.** The [Campaign contract](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4)
+  runs on chain 44005 with three campaigns: one met its goal and was withdrawn, one missed and
+  was refunded, one was funded by a gasless pledge through the web app.
+- **27 confirmed demo transactions.** Every one is listed in [docs/DEMO.md](docs/DEMO.md) with an
+  explorer link, and all 27 return receipt status 1. 23 of them are also in the machine-readable
+  record, [deployments/aevum-testnet.json](deployments/aevum-testnet.json).
+- **Gasless pledges with zero tQDAY.** Backer 2 pledged twice (0.5 tUSD8 on campaign #1 and
+  0.1 tUSD8 through the web app's relay route on campaign #3) and still has nonce 0 and a tQDAY
+  balance of 0.
+- **Tested.** SummitPay's own contracts have 87 local tests (unit, fuzz, invariant) and 16 fork
+  tests against the live tUSD8 and the deployed Campaign, all passing. See [Tests](#tests).
+
+The campaign page, with its profile, terms and on-chain history:
+[docs/screenshot-detail.png](docs/screenshot-detail.png).
+
+## Hackathon requirements
+
+Built for Aevum Builder Challenge #1 on DoraHacks.
+
+| Requirement | Where it is satisfied |
+|---|---|
+| Contracts deployed on QDay Aevum testnet (chain ID 44005) | Campaign [`0x69C5…a5c4`](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4) and CampaignProfiles [`0x3D0E…8ba3`](https://explorer-test.qday.info/address/0x3D0E0Ad166CA0F6fB231644B11C38Ca4f9298ba3). See [Live on Aevum testnet](#live-on-aevum-testnet). |
+| Deployed source is identifiable | Campaign from commit [`a0b852d`](https://github.com/BhariGowda/Summitpay-QDay/commit/a0b852d95829beb608766c734b8799c8524ce4a7), CampaignProfiles from [`7383d6c`](https://github.com/BhariGowda/Summitpay-QDay/commit/7383d6c6bfbd91caff7b27a248681516c2959f3f), both clean trees at deploy |
+| Working demo on chain | Transaction hashes with explorer links in [docs/DEMO.md](docs/DEMO.md#transactions), [relay check](docs/DEMO.md#frontend-relay-check) and [profiles](docs/DEMO.md#profiles-set) |
+| Demo video | VIDEO_URL_TBD |
+| Open source, reused code credited | MIT [LICENSE](LICENSE), built on qday-io/aevum-starter-kit (see [Credits](#credits)), third-party licenses in [NOTICE.md](NOTICE.md) |
+
 ## Why
 
 Two things bother me about crowdfunding with stablecoins on a new chain:
@@ -11,6 +44,10 @@ Two things bother me about crowdfunding with stablecoins on a new chain:
 - A creator shouldn't get anything unless the campaign actually works. Funds go to the
   beneficiary only if the goal is met by the deadline. Otherwise every backer takes their pledge
   back.
+
+It started from wanting all-or-nothing funding for an expedition to an 8,000 m peak:
+EverestOrBust, which is the profile on campaign #1. On testnet it is a demo only, with test tokens
+and no real fundraise.
 
 SummitPay is one contract, `Campaign.sol`, plus a web app and a relay route that pays the gas for
 backers. A second, separate contract, `CampaignProfiles.sol`, lets each campaign's beneficiary
@@ -60,28 +97,44 @@ campaign still owes is the sum of `pledgeOf(id, backer)`, which is what the web 
 
 ### Gasless pledges
 
-The backer signs an EIP-3009 `ReceiveWithAuthorization` for tUSD8 with `to` set to the Campaign
-contract. They never send a transaction.
+```mermaid
+sequenceDiagram
+    actor Backer
+    participant App as Web app
+    participant Relay as Relay route
+    participant Campaign
+    participant Token as tUSD8
 
-- The signed nonce is `authorizationNonce(id, from, amount, salt)`, which the contract computes as
+    Backer->>App: Choose campaign and amount
+    App->>Campaign: authorizationNonce(id, backer, amount, salt)
+    Campaign-->>App: nonce
+    App->>Backer: Sign ReceiveWithAuthorization (to = Campaign)
+    Backer-->>App: Signature, no transaction
+    App->>Relay: POST id, backer, amount, salt, validity window, signature
+    Relay->>Campaign: Check chain, campaign open, nonce unused, signer, balance, then simulate
+    Relay->>Campaign: pledgeWithAuthorization (relayer pays gas)
+    Campaign->>Token: receiveWithAuthorization(backer, Campaign, amount, ..., nonce, v, r, s)
+    Token-->>Campaign: amount transferred
+    Campaign-->>Relay: Pledged event, credited to the backer
+```
+
+The backer signs an EIP-3009 `ReceiveWithAuthorization` for tUSD8 with `to` set to the Campaign
+contract and never sends a transaction.
+
+- The nonce is `authorizationNonce(id, from, amount, salt)`, computed by the contract as
   `keccak256(abi.encode(address(this), block.chainid, id, from, amount, salt))`. The caller passes
-  the salt, never the nonce. A signature made for one campaign fails signature recovery on any
-  other campaign, contract or chain, or for any other amount or backer.
-- `receiveWithAuthorization` only lets the payee (`to`) redeem the signature, and the payee is
-  Campaign. Someone who copies the signature can't turn it into a plain transfer. All they can do
-  is submit it through Campaign, which pledges exactly what the backer signed, credited to the
-  backer.
+  only the salt, so a signature fails on any other campaign, contract, chain, amount or backer.
+- `receiveWithAuthorization` only lets the payee (Campaign) redeem it. Someone who copies the
+  signature can only submit it through Campaign, which pledges exactly what the backer signed,
+  credited to the backer.
 - tUSD8 marks each nonce as used, so a signature works once. A new pledge needs a new salt.
 
-In the web app, the relay route (`web/src/app/api/relay/pledge/route.ts`) submits the pledge and
-pays the gas. It only ever calls `Campaign.pledgeWithAuthorization` on the configured contract, and
-the request carries no target address or calldata. Before sending, it checks the chain ID against the
-RPC, that the campaign exists and is still open, that the nonce is unused, that the signature
-recovers to the backer, and that the backer holds the amount. Then it simulates the call. It also
-rate limits by IP and by backer and sets a minimum pledge, so it can't be used to burn its gas on
-dust.
+The relay route (`web/src/app/api/relay/pledge/route.ts`) only ever calls
+`Campaign.pledgeWithAuthorization` on the configured contract, and the request carries no target
+address or calldata. It runs the checks in the diagram before sending, rate limits by IP and by
+backer, and sets a minimum pledge so it can't be used to burn its gas on dust.
 
-### Campaign profiles
+## Campaign profiles
 
 `CampaignProfiles.sol` is deployed separately and takes the Campaign address as an immutable
 constructor argument. Campaign was not modified or redeployed for it.
@@ -90,17 +143,16 @@ constructor argument. Campaign was not modified or redeployed for it.
   `Campaign.getCampaign(id)` returns as beneficiary, at any time, and replaces the whole profile.
   Unknown ids revert. `getProfile(id)` returns the stored profile, or an empty one with
   `updatedAt == 0`.
-- Limits are in bytes: title 1 to 80 (required), organizer up to 60, bio up to 500, link up to
-  200 and starting with `https://` or `http://` when given.
+- Limits in bytes: title 1 to 80 (required), organizer up to 60, bio up to 500, link up to 200 and
+  starting with `https://` or `http://` when given.
 - It only reads Campaign and holds no funds, so a profile can never change a goal, deadline,
   beneficiary, pledge, withdrawal or refund. No owner, no admin, no upgrade.
 
-**Trust model.** A profile is the beneficiary's own claim. Nobody verifies the organizer's
-identity, the bio or the link, and the beneficiary can change all of it at any time. Campaign
-stays the source of truth for terms and money, and the app labels profiles that way. It renders
-every profile field as plain text and only makes a link clickable after checking it again in the
-browser (http or https, a real host, no credentials or hidden characters), with the full host
-shown next to it.
+**Trust model.** A profile is the beneficiary's own claim. Nobody verifies the organizer, the bio
+or the link, and the beneficiary can change all of it at any time. Campaign stays the source of
+truth for terms and money, and the app labels profiles that way. It renders every field as plain
+text and only makes a link clickable after checking it again in the browser (http or https, a
+real host, no credentials or hidden characters), with the full host shown next to it.
 
 ## Security
 
@@ -115,6 +167,15 @@ Summary of [docs/SECURITY.md](docs/SECURITY.md), which has the full threat model
 - **Signatures are bound and single use.** See the gasless flow above. Fork tests against the
   real tUSD8 check that a signature fails on another campaign, can't be redirected by someone who
   copies it, and credits exactly the signer when a relayer submits it.
+- **Pledge authorizations are not post-quantum.** tUSD8's source isn't verified on the explorer,
+  so I read the deployed implementation behind its proxy
+  (`0xd6be708f41b07b2f4a7b48889b8e16626e317597`). It checks EIP-3009 signatures through a linked
+  `SignatureChecker` library (`0x494c46803476df46e000c0cac67bc8aa1ca2ba60`,
+  `isValidSignatureNow`). For a signer with no code, which is every backer in the demo, that
+  library calls the `ecrecover` precompile: secp256k1 ECDSA, with low-`s` and `v` checks. So a
+  gasless pledge is authorized by a classical ECDSA signature whatever account scheme the chain
+  itself uses. Signers with code are sent to ERC-1271 `isValidSignature` instead, which was not
+  tested through Campaign.
 - **The tUSD8 issuer can freeze settlement.** tUSD8 is an upgradeable proxy with `pause()` and
   `blacklist()`, all held by `0x94ef5dB164e7BBf4149e298c5588C035Ea8E9C05`. While it is paused, refunds
   and withdrawals revert until it is unpaused. A blacklisted backer can't receive their refund
@@ -125,34 +186,30 @@ Summary of [docs/SECURITY.md](docs/SECURITY.md), which has the full threat model
   The web app only ever builds `ReceiveWithAuthorization`.
 - **Profiles are claims, not identity.** CampaignProfiles data is written by each beneficiary,
   unverified and changeable at any time. It can't affect funds. The web app renders it as plain
-  text and validates links before showing them (see "Campaign profiles" above).
+  text and validates links before showing them (see [Campaign profiles](#campaign-profiles)).
 - **Not audited.** No external audit or formal verification. Creators can't cancel, backers can't
   exit early, and funds can be locked for up to 365 days.
 
 ## Tests
 
-Current counts, from the latest run:
+SummitPay's own contracts: **87 local tests and 16 fork tests, all passing.**
 
 | Suite | File | Tests |
 |---|---|---|
 | Campaign unit | `contracts/test/Campaign.t.sol` | 50 |
 | Campaign fuzz | `contracts/test/Campaign.t.sol` | 4 (256 runs each) |
 | Campaign invariant | `contracts/test/CampaignInvariant.t.sol` | 3 (128 runs, 8,192 calls each) |
-| Campaign fork, real tUSD8 | `contracts/test/fork/CampaignFork.t.sol` | 9 |
 | CampaignProfiles unit | `contracts/test/CampaignProfiles.t.sol` | 25 |
 | CampaignProfiles fuzz | `contracts/test/CampaignProfiles.t.sol` | 5 (256 runs each) |
+| Campaign fork, real tUSD8 | `contracts/test/fork/CampaignFork.t.sol` | 9 |
 | CampaignProfiles fork, deployed Campaign | `contracts/test/fork/CampaignProfilesFork.t.sol` | 7 |
-| Kit Checkout unit and fuzz | `contracts/test/Checkout.t.sol` | 11 (10 unit, 1 fuzz) |
-| Kit fork | `contracts/test/fork/AevumFork.t.sol` | 3 |
 
-That is 98 local tests and 19 fork tests, all passing (`forge test` with solc 0.8.24,
-`evm_version = "shanghai"`), and `node tools/check-shanghai.mjs` passes on all 8 bytecode blobs
-from `contracts/src`.
+The starter kit's Checkout tests still run alongside them and pass: 11 local
+(`contracts/test/Checkout.t.sol`, 10 unit and 1 fuzz) and 3 fork (`contracts/test/fork/AevumFork.t.sol`).
+With those, `forge test` runs 98 local and 19 fork tests (solc 0.8.24, `evm_version = "shanghai"`),
+and `node tools/check-shanghai.mjs` passes on all 8 bytecode blobs from `contracts/src`.
 
-Front end, from the same run: `pnpm -r typecheck` passes for `web` and `examples`,
-`pnpm --filter web lint` reports 0 errors and 4 warnings (all `react-hooks/set-state-in-effect`
-in `lib/network.tsx` and `app/checkout/page.tsx`, which predate the profiles work), and
-`pnpm build` (production `next build`) succeeds.
+Front end: typecheck, lint (0 errors) and the production `next build` pass.
 
 ```bash
 # unit, fuzz and invariant (no network)
@@ -252,6 +309,15 @@ relay route on a new 0.1 tUSD8 campaign and checks the result on chain. The run 
 The kit's Checkout example (`/checkout`, `/activity` and `api/relay`) is still in the code, but no
 Checkout is deployed for this app, so those pages aren't in the menu.
 
+## What's next
+
+- Deploy to QDay mainnet when it launches in February 2027.
+- Replace the web app's `eth_getLogs` scanning (transaction history, and the backer list behind
+  refund totals) with an indexer.
+- Add a post-quantum authorization path for gasless pledges, since the EIP-3009 path is ECDSA
+  (see [Security](#security)).
+- Get an external audit before any real funds are involved.
+
 ## Credits
 
 Built on [qday-io/aevum-starter-kit](https://github.com/qday-io/aevum-starter-kit) (MIT, PQA Labs).
@@ -259,3 +325,5 @@ Its [LICENSE](LICENSE) is kept unchanged. [NOTICE.md](NOTICE.md) lists the third
 licenses, including the two lint packages this project added.
 
 Built for Aevum Builder Challenge #1 on DoraHacks.
+
+Author: Bhari ([GitHub](https://github.com/BhariGowda), [X](https://x.com/gowdabhari)).
