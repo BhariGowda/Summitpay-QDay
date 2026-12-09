@@ -24,6 +24,9 @@ Demo video: [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM)
 - **Gasless pledges with zero tQDAY.** Backer 2 made three gasless pledges: 0.5 tUSD8 on
   campaign #1 (relayed by the demo script), then 0.1 tUSD8 on #3 and 0.2 tUSD8 on #4 through the
   web app's relay route. It still has nonce 0 and a tQDAY balance of 0.
+- **Verify it yourself.** [docs/VERIFY.md](docs/VERIFY.md) has copy-paste `cast` commands that
+  read both contracts over the public RPC with no wallet, and a byte-for-byte match of their
+  deployed code against a build of the deploy commits.
 - **Tested.** SummitPay's own contracts have 87 local tests (unit, fuzz, invariant) and 16 fork
   tests against the live tUSD8 and the deployed Campaign, all passing. See [Tests](#tests).
 
@@ -37,7 +40,7 @@ Built for Aevum Builder Challenge #1 on DoraHacks.
 | Requirement | Where it is satisfied |
 |---|---|
 | Contracts deployed on QDay Aevum testnet (chain ID 44005) | Campaign [`0x69C5…a5c4`](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4) and CampaignProfiles [`0x3D0E…8ba3`](https://explorer-test.qday.info/address/0x3D0E0Ad166CA0F6fB231644B11C38Ca4f9298ba3). See [Live on Aevum testnet](#live-on-aevum-testnet). |
-| Deployed source is identifiable | Campaign from commit [`a0b852d`](https://github.com/BhariGowda/Summitpay-QDay/commit/a0b852d95829beb608766c734b8799c8524ce4a7), CampaignProfiles from [`7383d6c`](https://github.com/BhariGowda/Summitpay-QDay/commit/7383d6c6bfbd91caff7b27a248681516c2959f3f), both clean trees at deploy |
+| Deployed source is identifiable | Campaign from commit [`a0b852d`](https://github.com/BhariGowda/Summitpay-QDay/commit/a0b852d95829beb608766c734b8799c8524ce4a7), CampaignProfiles from [`7383d6c`](https://github.com/BhariGowda/Summitpay-QDay/commit/7383d6c6bfbd91caff7b27a248681516c2959f3f), both clean trees at deploy. Verify in 2 minutes: [docs/VERIFY.md](docs/VERIFY.md) |
 | Working demo on chain | 32 transactions, all receipt status 1, with explorer links in [docs/DEMO.md](docs/DEMO.md#transactions): the first two campaigns, the [relay check](docs/DEMO.md#frontend-relay-check), the [profiles](docs/DEMO.md#profiles-set) and the [video run](docs/DEMO.md#video-demo-transactions) |
 | Live web app | https://summitpay.vercel.app, built from `web/` (see [Hosted copy](#hosted-copy)) |
 | Demo video | [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM) |
@@ -75,9 +78,11 @@ attach a title, organizer, bio and link. It is metadata only and cannot touch Ca
 | Profiles deploy commit | [`7383d6c`](https://github.com/BhariGowda/Summitpay-QDay/commit/7383d6c6bfbd91caff7b27a248681516c2959f3f) (clean tree at deploy) |
 
 The Aevum explorer can't verify source yet, so check `contracts/src/Campaign.sol` and
-`contracts/src/CampaignProfiles.sol` at their deploy commits instead. For CampaignProfiles the
-deployed runtime code was also compared with a local build and matches byte for byte (with the
-immutable Campaign address filled in).
+`contracts/src/CampaignProfiles.sol` at their deploy commits instead. The deployed runtime code of
+both contracts matches a build of its deploy commit byte for byte: Campaign at `a0b852d` and
+CampaignProfiles at `7383d6c`, with each contract's immutable masked and the metadata hash
+included in the comparison. The steps and their output are in
+[docs/VERIFY.md](docs/VERIFY.md#bytecode-match).
 
 [docs/DEMO.md](docs/DEMO.md) lists every demo transaction with explorer links: one campaign that
 met its goal and was withdrawn, one that missed and was refunded, a gasless pledge sent
