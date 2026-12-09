@@ -6,17 +6,19 @@ All-or-nothing crowdfunding in tUSD8 on QDay Aevum testnet, with gasless pledges
 
 Demo video: VIDEO_URL_TBD
 
-![The campaigns page on Aevum testnet, showing three campaigns: one withdrawn, one refunded, one successful](docs/screenshot-campaigns.png)
+![The campaigns page on Aevum testnet before campaign #4 was created, showing three campaigns: one withdrawn, one refunded, one successful](docs/screenshot-campaigns.png)
 
 - **Live on Aevum testnet.** The [Campaign contract](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4)
-  runs on chain 44005 with three campaigns: one met its goal and was withdrawn, one missed and
-  was refunded, one was funded by a gasless pledge through the web app.
-- **27 confirmed demo transactions.** Every one is listed in [docs/DEMO.md](docs/DEMO.md) with an
-  explorer link, and all 27 return receipt status 1. 23 of them are also in the machine-readable
+  runs on chain 44005 with four campaigns. #1 met its goal and was withdrawn, #2 missed and was
+  refunded, and #3 and #4 were each funded by a gasless pledge through the web app's relay route.
+  #3 has been withdrawn. #4 is at its 0.2 tUSD8 goal and stays open until its deadline,
+  2026-12-10 13:10 UTC.
+- **32 confirmed demo transactions.** Every one is listed in [docs/DEMO.md](docs/DEMO.md) with an
+  explorer link, and all 32 return receipt status 1. 23 of them are also in the machine-readable
   record, [deployments/aevum-testnet.json](deployments/aevum-testnet.json).
-- **Gasless pledges with zero tQDAY.** Backer 2 pledged twice (0.5 tUSD8 on campaign #1 and
-  0.1 tUSD8 through the web app's relay route on campaign #3) and still has nonce 0 and a tQDAY
-  balance of 0.
+- **Gasless pledges with zero tQDAY.** Backer 2 made three gasless pledges: 0.5 tUSD8 on
+  campaign #1 (relayed by the demo script), then 0.1 tUSD8 on #3 and 0.2 tUSD8 on #4 through the
+  web app's relay route. It still has nonce 0 and a tQDAY balance of 0.
 - **Tested.** SummitPay's own contracts have 87 local tests (unit, fuzz, invariant) and 16 fork
   tests against the live tUSD8 and the deployed Campaign, all passing. See [Tests](#tests).
 
@@ -31,7 +33,7 @@ Built for Aevum Builder Challenge #1 on DoraHacks.
 |---|---|
 | Contracts deployed on QDay Aevum testnet (chain ID 44005) | Campaign [`0x69C5…a5c4`](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4) and CampaignProfiles [`0x3D0E…8ba3`](https://explorer-test.qday.info/address/0x3D0E0Ad166CA0F6fB231644B11C38Ca4f9298ba3). See [Live on Aevum testnet](#live-on-aevum-testnet). |
 | Deployed source is identifiable | Campaign from commit [`a0b852d`](https://github.com/BhariGowda/Summitpay-QDay/commit/a0b852d95829beb608766c734b8799c8524ce4a7), CampaignProfiles from [`7383d6c`](https://github.com/BhariGowda/Summitpay-QDay/commit/7383d6c6bfbd91caff7b27a248681516c2959f3f), both clean trees at deploy |
-| Working demo on chain | Transaction hashes with explorer links in [docs/DEMO.md](docs/DEMO.md#transactions), [relay check](docs/DEMO.md#frontend-relay-check) and [profiles](docs/DEMO.md#profiles-set) |
+| Working demo on chain | 32 transactions, all receipt status 1, with explorer links in [docs/DEMO.md](docs/DEMO.md#transactions): the first two campaigns, the [relay check](docs/DEMO.md#frontend-relay-check), the [profiles](docs/DEMO.md#profiles-set) and the [video run](docs/DEMO.md#video-demo-transactions) |
 | Demo video | VIDEO_URL_TBD |
 | Open source, reused code credited | MIT [LICENSE](LICENSE), built on qday-io/aevum-starter-kit (see [Credits](#credits)), third-party licenses in [NOTICE.md](NOTICE.md) |
 
@@ -73,7 +75,9 @@ immutable Campaign address filled in).
 
 [docs/DEMO.md](docs/DEMO.md) lists every demo transaction with explorer links: one campaign that
 met its goal and was withdrawn, one that missed and was refunded, a gasless pledge sent
-through the web app's relay route, and the profiles set on campaigns 1 to 3. The machine-readable record is
+through the web app's relay route, the profiles set on campaigns 1 to 3, and the run recorded for
+the demo video (campaign #4 created, given a profile and funded by a gasless pledge, and
+campaign #3 withdrawn). The machine-readable record is
 [deployments/aevum-testnet.json](deployments/aevum-testnet.json), and the web app reads the
 contract address from that file.
 
