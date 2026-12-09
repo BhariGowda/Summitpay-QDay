@@ -1,10 +1,41 @@
 # Campaign on Aevum testnet: demo run
 
-Two campaigns on the live Aevum testnet (chain 44005), one that reaches its goal and one that
-doesn't. Every transaction below was confirmed over RPC with receipt status 1 before it was
-recorded. The machine-readable record is [`deployments/aevum-testnet.json`](../deployments/aevum-testnet.json).
+Four campaigns on the live Aevum testnet (chain 44005). The first run created two, one that
+reaches its goal and one that doesn't. Later runs added #3, funded through the web app's relay
+route, and #4, created and funded for the demo video. The sections below are in the order the runs
+happened, and each describes the state at the time it was written; [Current state](#current-state)
+has the state now. Every transaction below was confirmed over RPC with receipt status 1 before it
+was recorded. The machine-readable record is [`deployments/aevum-testnet.json`](../deployments/aevum-testnet.json).
 
 The web app is live at https://summitpay.vercel.app. See [Hosted web app](#hosted-web-app) at the end.
+
+## Current state
+
+Read from the RPC on 2026-12-09 at block 5305916. Amounts in tUSD8.
+
+| Campaign | Goal | Pledged | Outcome | Withdrawn / refunded | Deadline (UTC) |
+|---|---|---|---|---|---|
+| #1 | 1 | 1.1 | Successful | 1.1 withdrawn by the beneficiary (block 4929796) | 2026-12-05 09:25:03 |
+| #2 | 3 | 0.8 | Failed | Both backers refunded 0.4 each (blocks 4929801 and 4929806); `pledgeOf` is 0 for both | 2026-12-05 09:25:09 |
+| #3 | 0.1 | 0.1 | Successful | 0.1 withdrawn by the beneficiary (block 5284122) | 2026-12-06 14:09:56 |
+| #4 | 0.2 | 0.2 | Reached its goal. After its deadline it is successful and awaits withdrawal by the beneficiary | Not withdrawn at block 5305916 | 2026-12-10 13:10:00 |
+
+- **32 demo transactions**, all with receipt status 1 (re-checked at the read above): 19 in the
+  [first run](#transactions), 4 in the [relay check](#frontend-relay-check), the CampaignProfiles
+  deploy and 3 profiles in [Campaign Profiles](#campaign-profiles), and 5 in the
+  [video run](#video-demo-transactions).
+- **Setup, counted separately:** 1 transaction funding the hosted app's relayer with 0.05 tQDAY
+  (block 5295132, see [Hosted web app](#hosted-web-app)).
+- **Pledges:** 6, totalling 2.2 tUSD8. Three standard (backer 1 on #1 and #2, backer 3 on #2) and
+  three gasless by backer 2 (0.5 on #1, 0.1 on #3, 0.2 on #4). Backer 2 still has nonce 0 and
+  0 tQDAY.
+- **Settled:** 1.2 tUSD8 withdrawn (#1 and #3) and 0.8 refunded (#2). The contract holds
+  0.2 tUSD8, exactly what #4 holds: 2.2 - 1.2 - 0.8 = 0.2.
+- **Profiles:** set on all four campaigns.
+
+The pledge, withdrawal and refund figures come from the contract's `Pledged`, `Withdrawn` and
+`Refunded` events, and the `Pledged` amounts for each campaign add up to its `pledged` field, so
+there are no pledges missing from this list.
 
 ## Contract
 
@@ -30,6 +61,10 @@ Addresses only. Backers and the beneficiary are fresh test wallets made for this
 | Backer 2 (gasless, holds no tQDAY) | `0x07348051Aa51b91219278de166E8294d84712a1d` |
 | Backer 3 (approve + pledge) | `0x8FB119Bf2Da0D96eAaD6Ad96AD12cae10FEC241b` |
 | Beneficiary of both campaigns | `0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE` |
+
+This table covers the first run. The same beneficiary is also the beneficiary of #3 and #4, and
+created #4 itself. Later runs used two more relayers, listed in the
+[relay check](#frontend-relay-check) and [Hosted web app](#hosted-web-app).
 
 ## Campaign A (id 1): reaches its goal
 
@@ -177,7 +212,8 @@ balance. Before that change, the same requests were refused for the backer's bal
 because backer 2 had already pledged all of its tUSD8.
 
 Campaign #3 was left as it is. After its deadline it is successful and 0.1 tUSD8 waits in the
-contract for the beneficiary to withdraw. Deployer after this run: 0.888486215 tQDAY and 3 tUSD8,
+contract for the beneficiary to withdraw. (Later withdrawn on 2026-12-09, see
+[Video demo transactions](#video-demo-transactions).) Deployer after this run: 0.888486215 tQDAY and 3 tUSD8,
 above the 0.5 tQDAY / 1 tUSD8 floor.
 
 ## Campaign Profiles
@@ -231,7 +267,8 @@ fields equal to what was sent and `updatedAt` equal to the block time.
 
 After the profiles were set, `getCampaign` for ids 1 to 3 returned the same values as before,
 and campaign #3 is still successful and not withdrawn: its 0.1 tUSD8 is still waiting for the
-beneficiary.
+beneficiary. (Later withdrawn on 2026-12-09, see
+[Video demo transactions](#video-demo-transactions).)
 
 The profiles are demonstration data. Campaign #1's bio says plainly that it is a testnet
 demonstration with test tokens and not a live fundraise, and it describes an expedition that has

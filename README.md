@@ -16,8 +16,9 @@ Demo video: [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM)
 - **Live on Aevum testnet.** The [Campaign contract](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4)
   runs on chain 44005 with four campaigns. #1 met its goal and was withdrawn, #2 missed and was
   refunded, and #3 and #4 were each funded by a gasless pledge through the web app's relay route.
-  #3 has been withdrawn. #4 is at its 0.2 tUSD8 goal and stays open until its deadline,
-  2026-12-10 13:10 UTC.
+  #3 has been withdrawn. #4 reached its 0.2 tUSD8 goal; its deadline is 2026-12-10 13:10 UTC,
+  after which it is successful and awaits withdrawal. Current state of all four:
+  [docs/DEMO.md](docs/DEMO.md#current-state).
 - **32 confirmed demo transactions.** Every one is listed in [docs/DEMO.md](docs/DEMO.md) with an
   explorer link, and all 32 return receipt status 1. 23 of them are also in the machine-readable
   record, [deployments/aevum-testnet.json](deployments/aevum-testnet.json).

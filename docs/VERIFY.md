@@ -116,8 +116,9 @@ cast call 0x69C55160949e1A3F3D343f1d56ea488486Eba5c4 "getCampaign(uint256)((addr
 (0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE, 1796908200 [1.796e9], false, 200000 [2e5], 200000 [2e5])
 ```
 
-Campaign #4 is still open: goal 0.2 tUSD8, already met by one gasless pledge, deadline
-2026-12-10 13:10:00 UTC, not withdrawn.
+Campaign #4 reached its goal: 0.2 tUSD8, met by one gasless pledge. Its deadline is
+2026-12-10 13:10:00 UTC, after which it is successful and awaits withdrawal by the beneficiary.
+It had not been withdrawn when this was run.
 
 The outcome is only fixed at the deadline, which `isSuccessful` shows:
 
