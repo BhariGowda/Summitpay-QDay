@@ -261,3 +261,51 @@ not happened yet.
 | Organizer | SummitPay demo |
 | Bio | Test campaign used to check the web app's gasless pledge relay: the backer signed, a relayer paid the gas, and the pledge met the 0.1 tUSD8 goal. Testnet demonstration with test tokens only, not a real fundraise. |
 | Link | https://github.com/BhariGowda/Summitpay-QDay |
+
+## Video demo transactions
+
+Recorded on 2026-12-09 for the demo video, on the live testnet, through a local production build
+of the web app (`pnpm build`, then `pnpm start`). The browser was driven by Playwright with an
+injected EIP-1193 test wallet. It signed in a separate Node process with demo mnemonic index 1
+(backer 2) and index 3 (the beneficiary), and would only sign what the recording needed: one
+`createCampaign` with a 0.2 tUSD8 goal, one `setProfile` for that campaign, one
+`ReceiveWithAuthorization` of at most 0.2 tUSD8 payable to Campaign, and one `withdraw` of
+campaign #3. Every transaction below was confirmed with receipt status 1 by viem and by
+`cast receipt`.
+
+| What | Block | Gas | Tx |
+|---|---|---|---|
+| Off camera: beneficiary sends backer 2 0.2 tUSD8 | 5283831 | 62,383 | [`0xfdae5a62…c6531a`](https://explorer-test.qday.info/tx/0xfdae5a62738dc35599b427ef4e10e568f3cf53836babc415a6ab1ee79bc6531a) |
+| Beneficiary creates campaign #4: goal 0.2 tUSD8, deadline 1796908200 (2026-12-10 13:10:00 UTC), beneficiary itself | 5283940 | 76,785 | [`0xee3cb9a3…60d83c`](https://explorer-test.qday.info/tx/0xee3cb9a3967dc9e04c7c18d28d94b580c824e397b88850848aab21865d60d83c) |
+| Beneficiary sets the profile of campaign #4 | 5283950 | 332,707 | [`0x09a81033…4277ba`](https://explorer-test.qday.info/tx/0x09a81033ace6d4e7e952be2c24f3cd365c819a519afa29c6365c1519784277ba) |
+| Relay route submits backer 2's signed 0.2 tUSD8 pledge to campaign #4 | 5284060 | 136,728 | [`0xda5c661b…992950`](https://explorer-test.qday.info/tx/0xda5c661b56861af7ccf9ec390fabe6a548fbec1eb95798c717b371fab8992950) |
+| Beneficiary withdraws 0.1 tUSD8 from campaign #3 | 5284122 | 62,443 | [`0x178be01a…f9b322`](https://explorer-test.qday.info/tx/0x178be01a32ad685a1c7428af952b976be3265ed8497972f724fd494bcbf9b322) |
+
+What was checked:
+
+- Backer 2 held 0 tUSD8 before the recording, so the beneficiary sent it exactly 0.2 tUSD8 off
+  camera. Backer 2 still holds 0 tQDAY and its nonce is still 0: it sent nothing.
+- The pledge was sent by the relayer (`0x469E8f4F8908820BAeddff14Bd334166CC29FB86`, demo mnemonic
+  index 4) to Campaign with the `pledgeWithAuthorization` selector (`0x443986d3`). Its `Pledged`
+  event credits backer 2 with 0.2 tUSD8 on campaign 4. `pledgeOf(4, backer2)` and
+  `getCampaign(4).pledged` are both 200000, equal to the goal. The relayer paid
+  0.0001640736 tQDAY.
+- Campaign #4's deadline had not passed when this was written, so `isSuccessful(4)` still reads
+  false. After 2026-12-10 13:10:00 UTC it is successful and its 0.2 tUSD8 waits for the
+  beneficiary. It was not withdrawn.
+- The `Withdrawn` event pays the beneficiary 0.1 tUSD8 from campaign 3, and
+  `getCampaign(3).withdrawn` is true. This is the 0.1 tUSD8 left waiting after the relay check
+  above.
+- `getProfile(4)` returns the four fields below, with `updatedAt` 1796821806.
+- Nothing else was withdrawn or refunded. The deployer was not used: 0.887722309 tQDAY and
+  3 tUSD8, as before. Beneficiary after the recording: 0.0180557474 tQDAY, 1 tUSD8, nonce 8.
+  Relayer: 0.0496513328 tQDAY, nonce 2.
+
+**Campaign #4**
+
+| Field | Value |
+|---|---|
+| Title | EverestOrBust: Base Camp Kit |
+| Organizer | Bhari |
+| Bio | Base camp kit for the EverestOrBust expedition plan. This is a testnet demonstration on QDay Aevum with test tokens (tUSD8). It is not a live fundraise and pledges have no real-world value. |
+| Link | https://github.com/BhariGowda/Summitpay-QDay |
