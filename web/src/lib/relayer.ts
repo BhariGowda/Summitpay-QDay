@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isHex, type Hex } from "viem";
+import { createPublicClient, http, isHex, type Address, type Hex } from "viem";
 import { nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { aevumFork, isAnvilAccount, localAnvil } from "@aevum-kit/aevum";
 import { defaultNetwork, networkByChainId, type Network } from "./env";
@@ -36,6 +36,36 @@ export function relayerFor(net: Network): PrivateKeyAccount | undefined {
   if (!account) return undefined;
   if (isAnvilAccount(account.address) && !LOCAL_CHAINS.has(net.chain.id)) return undefined;
   return account;
+}
+
+/**
+ * Gas one relayed transaction gets budgeted, with headroom. pledgeWithAuthorization used about
+ * 120k on Aevum (docs/DEMO.md), payWithAuthorization less.
+ */
+const RELAY_GAS = 150_000n;
+/** Gasless mode is reported off once the relayer can no longer pay for this many transactions. */
+const MIN_FUNDED_TXS = 3n;
+
+export interface RelayerFunding {
+  /** Relayer balance in wei, or null if the RPC couldn't be read. */
+  balance: bigint | null;
+  /** False once the balance can't cover MIN_FUNDED_TXS relays at the current gas price. */
+  funded: boolean;
+}
+
+/**
+ * Whether the relayer can still pay for gas on `net`. The status routes use this so the app falls back
+ * to Standard mode before a send fails. If the RPC can't be read, this says funded: the send path
+ * still catches "insufficient funds" and answers 503.
+ */
+export async function relayerFunding(net: Network, address: Address): Promise<RelayerFunding> {
+  try {
+    const client = createPublicClient({ chain: net.chain, transport: http() });
+    const [balance, gasPrice] = await Promise.all([client.getBalance({ address }), client.getGasPrice()]);
+    return { balance, funded: balance >= gasPrice * RELAY_GAS * MIN_FUNDED_TXS };
+  } catch {
+    return { balance: null, funded: true };
+  }
 }
 
 // ---- in-memory limits (see the note at the top) ----

@@ -21,6 +21,8 @@ const DEADLINE_MARGIN = 30n;
 
 interface RelayStatus {
   enabled: boolean;
+  /** Why gasless is off: no relayer on this server, or the relayer is too low on gas to send more. */
+  reason?: "not-configured" | "low-balance" | null;
   relayer: string | null;
   minPledge: string | null;
 }
@@ -44,7 +46,8 @@ export function PledgePanel({ c, now, onPledged }: { c: CampaignInfo; now: bigin
     queryFn: async () => (await fetch(`/api/relay/pledge?chainId=${contract.chainId}`)).json() as Promise<RelayStatus>,
   });
   const gaslessAvailable = relay.data?.enabled ?? false;
-  const effectiveMode: Mode = relay.data && !gaslessAvailable ? "standard" : mode;
+  // Fall back to Standard once the status is known to be off, or couldn't be fetched at all.
+  const effectiveMode: Mode = !gaslessAvailable && !relay.isPending ? "standard" : mode;
   const minPledge = relay.data?.minPledge ? BigInt(relay.data.minPledge) : 0n;
 
   const balance = useReadContract({
@@ -218,7 +221,15 @@ export function PledgePanel({ c, now, onPledged }: { c: CampaignInfo; now: bigin
               id: "gasless",
               title: "Gasless",
               tag: "EIP-3009",
-              desc: gaslessAvailable ? "Sign once. A relayer submits it. You need no tQDAY." : relay.isLoading ? "Checking the relayer…" : "Off: no relayer is configured on this server.",
+              desc: gaslessAvailable
+                ? "Sign once. A relayer submits it. You need no tQDAY."
+                : relay.isLoading
+                  ? "Checking the relayer…"
+                  : relay.data?.reason === "low-balance"
+                    ? "Off for now: the relayer is low on tQDAY. Standard mode still works."
+                    : relay.isError
+                      ? "Off: the relayer status couldn't be checked. Standard mode still works."
+                      : "Off: no relayer is configured on this server.",
             },
             { id: "standard", title: "Standard", tag: "approve + pledge", desc: "Two wallet transactions. You pay gas in tQDAY." },
           ] as const

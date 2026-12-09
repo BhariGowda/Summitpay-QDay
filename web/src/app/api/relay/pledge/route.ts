@@ -26,6 +26,7 @@ import {
   overDailyLimit,
   recordSent,
   relayerFor,
+  relayerFunding,
   releaseInFlight,
 } from "@/lib/relayer";
 
@@ -63,12 +64,25 @@ function minPledge(): bigint {
   }
 }
 
-/** GET /api/relay/pledge?chainId=… tells the app whether gasless pledges are available on that network. */
+/**
+ * GET /api/relay/pledge?chainId=… tells the app whether gasless pledges are available on that network.
+ * reason says why not: "not-configured" (no relayer key or no Campaign) or "low-balance" (the relayer
+ * can't pay for a few more pledges). Either way the app offers Standard mode only.
+ */
 export async function GET(req: Request) {
   const net = networkFor(new URL(req.url).searchParams.get("chainId"));
   const account = net ? relayerFor(net) : undefined;
-  const enabled = Boolean(account && net?.campaign);
-  return NextResponse.json({ enabled, relayer: enabled ? account!.address : null, minPledge: enabled ? minPledge().toString() : null });
+  if (!net || !account || !net.campaign) {
+    return NextResponse.json({ enabled: false, reason: "not-configured", relayer: null, balance: null, minPledge: null });
+  }
+  const { balance, funded } = await relayerFunding(net, account.address);
+  return NextResponse.json({
+    enabled: funded,
+    reason: funded ? null : "low-balance",
+    relayer: account.address,
+    balance: balance?.toString() ?? null,
+    minPledge: funded ? minPledge().toString() : null,
+  });
 }
 
 export async function POST(req: Request) {

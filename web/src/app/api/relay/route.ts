@@ -15,6 +15,7 @@ import {
   overDailyLimit,
   recordSent,
   relayerFor,
+  relayerFunding,
   releaseInFlight,
 } from "@/lib/relayer";
 
@@ -39,7 +40,9 @@ const PER_PAYER_PER_MINUTE = 3;
 export async function GET(req: Request) {
   const net = networkFor(new URL(req.url).searchParams.get("chainId"));
   const account = net ? relayerFor(net) : undefined;
-  return NextResponse.json({ enabled: Boolean(account && net?.checkout), relayer: account?.address ?? null });
+  if (!net || !account || !net.checkout) return NextResponse.json({ enabled: false, reason: "not-configured", relayer: account?.address ?? null, balance: null });
+  const { balance, funded } = await relayerFunding(net, account.address);
+  return NextResponse.json({ enabled: funded, reason: funded ? null : "low-balance", relayer: account.address, balance: balance?.toString() ?? null });
 }
 
 export async function POST(req: Request) {
