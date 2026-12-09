@@ -8,6 +8,11 @@ Demo video: [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM)
 
 ![The campaigns page on Aevum testnet before campaign #4 was created, showing three campaigns: one withdrawn, one refunded, one successful](docs/screenshot-campaigns.png)
 
+- **Try it live: https://summitpay.vercel.app.** The web app, hosted on Vercel and reading the
+  live testnet. Campaigns, profiles and history need no wallet. To pledge, connect a browser
+  wallet (MetaMask, Rabby) on chain 44005. Gasless pledges go through a hosted relayer kept at a
+  small balance; if it runs low the app offers Standard pledges only (see
+  [docs/SECURITY.md](docs/SECURITY.md#hosted-app-relayer)).
 - **Live on Aevum testnet.** The [Campaign contract](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4)
   runs on chain 44005 with four campaigns. #1 met its goal and was withdrawn, #2 missed and was
   refunded, and #3 and #4 were each funded by a gasless pledge through the web app's relay route.
@@ -34,6 +39,7 @@ Built for Aevum Builder Challenge #1 on DoraHacks.
 | Contracts deployed on QDay Aevum testnet (chain ID 44005) | Campaign [`0x69C5…a5c4`](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4) and CampaignProfiles [`0x3D0E…8ba3`](https://explorer-test.qday.info/address/0x3D0E0Ad166CA0F6fB231644B11C38Ca4f9298ba3). See [Live on Aevum testnet](#live-on-aevum-testnet). |
 | Deployed source is identifiable | Campaign from commit [`a0b852d`](https://github.com/BhariGowda/Summitpay-QDay/commit/a0b852d95829beb608766c734b8799c8524ce4a7), CampaignProfiles from [`7383d6c`](https://github.com/BhariGowda/Summitpay-QDay/commit/7383d6c6bfbd91caff7b27a248681516c2959f3f), both clean trees at deploy |
 | Working demo on chain | 32 transactions, all receipt status 1, with explorer links in [docs/DEMO.md](docs/DEMO.md#transactions): the first two campaigns, the [relay check](docs/DEMO.md#frontend-relay-check), the [profiles](docs/DEMO.md#profiles-set) and the [video run](docs/DEMO.md#video-demo-transactions) |
+| Live web app | https://summitpay.vercel.app, built from `web/` (see [Hosted copy](#hosted-copy)) |
 | Demo video | [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM) |
 | Open source, reused code credited | MIT [LICENSE](LICENSE), built on qday-io/aevum-starter-kit (see [Credits](#credits)), third-party licenses in [NOTICE.md](NOTICE.md) |
 
@@ -312,6 +318,19 @@ relay route on a new 0.1 tUSD8 campaign and checks the result on chain. The run 
 
 The kit's Checkout example (`/checkout`, `/activity` and `api/relay`) is still in the code, but no
 Checkout is deployed for this app, so those pages aren't in the menu.
+
+#### Hosted copy
+
+https://summitpay.vercel.app is this app deployed with the Vercel CLI. `web/vercel.json` holds the
+build settings. The app imports `packages/aevum` and `deployments/aevum-testnet.json` from outside
+`web/`, so the project's root directory and source-file setting, which Vercel only takes at project
+level, were set with
+`vercel project update summitpay --root-directory web --source-files-outside-root-directory`.
+`.vercelignore` keeps `.env` files out of the upload. Production environment: `RELAYER_PRIVATE_KEY`
+(sensitive, a wallet used only by the hosted app, see
+[docs/SECURITY.md](docs/SECURITY.md#hosted-app-relayer)) and
+`TRUSTED_IP_HEADER=x-vercel-forwarded-for`. `NEXT_PUBLIC_WC_PROJECT_ID` is not set, so the hosted app
+offers browser extension wallets only, without a WalletConnect QR code.
 
 ## What's next
 

@@ -4,6 +4,8 @@ Two campaigns on the live Aevum testnet (chain 44005), one that reaches its goal
 doesn't. Every transaction below was confirmed over RPC with receipt status 1 before it was
 recorded. The machine-readable record is [`deployments/aevum-testnet.json`](../deployments/aevum-testnet.json).
 
+The web app is live at https://summitpay.vercel.app. See [Hosted web app](#hosted-web-app) at the end.
+
 ## Contract
 
 | | |
@@ -309,3 +311,31 @@ What was checked:
 | Organizer | Bhari |
 | Bio | Base camp kit for the EverestOrBust expedition plan. This is a testnet demonstration on QDay Aevum with test tokens (tUSD8). It is not a live fundraise and pledges have no real-world value. |
 | Link | https://github.com/BhariGowda/Summitpay-QDay |
+
+## Hosted web app
+
+https://summitpay.vercel.app, deployed to Vercel production on 2026-12-09 from `web/`. Its relay
+route uses its own relayer, a new wallet at demo mnemonic index 5,
+`0xd0B4292021a1Fee28d864d020611A26Db9120Be9`, whose key is only a sensitive Vercel environment
+variable. Why it holds so little, and what happens when it runs low, is in
+[SECURITY.md](SECURITY.md#hosted-app-relayer).
+
+| What | Block | Gas | Tx |
+|---|---|---|---|
+| Setup, not one of the 32 demo transactions: deployer sends the hosted relayer 0.05 tQDAY | 5295132 | 21,000 | [`0xf1ba5032…75d8e4`](https://explorer-test.qday.info/tx/0xf1ba503272a53e866693b8737ca57ad2e7fac18282c7b7c6a6d7bb43ed75d8e4) |
+
+Receipt status 1. Deployer after it: 0.837701309 tQDAY and 3 tUSD8, above the
+0.5 tQDAY / 1 tUSD8 floor.
+
+Checked after the deploy with headless Chromium against the live URL. No wallet was connected and
+no transaction or relay request was sent from the hosted site.
+
+- `/campaigns` lists all four campaigns: #1 withdrawn, #2 failed, #3 withdrawn, #4 active at
+  100% of its 0.2 tUSD8 goal.
+- `/campaigns/1` shows the profile ("EverestOrBust: Spring 2027 Everest summit", organizer Bhari)
+  and five history items: creation, the 0.6 tUSD8 pledge, the gasless 0.5 tUSD8 pledge, the
+  withdrawal and the profile update.
+- `/campaigns/4` offers both pledge modes, gasless enabled.
+- `GET /api/relay/pledge?chainId=44005` returns `enabled: true` with the index 5 relayer and a
+  balance of 0.05 tQDAY. `/api/relay` is the kit's Checkout relay and reports `not-configured`,
+  as no Checkout is deployed for this app.
