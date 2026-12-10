@@ -6,7 +6,7 @@ All-or-nothing crowdfunding in tUSD8 on QDay Aevum testnet, with gasless pledges
 
 Demo video: [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM)
 
-![The campaigns page on Aevum testnet before campaign #4 was created, showing three campaigns: one withdrawn, one refunded, one successful](docs/screenshot-campaigns.png)
+![The SummitPay campaigns page on Aevum testnet: four campaigns, 2.2 tUSD8 pledged in total, one open for pledges and three that reached their goal](docs/screenshot-campaigns.png)
 
 - **Try it live: https://summitpay.vercel.app.** The web app, hosted on Vercel and reading the
   live testnet. Campaigns, profiles and history need no wallet. To pledge, connect a browser
