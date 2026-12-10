@@ -13,6 +13,7 @@ Demo video: [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM)
   wallet (MetaMask, Rabby) on chain 44005. Gasless pledges go through a hosted relayer kept at a
   small balance; if it runs low the app offers Standard pledges only (see
   [docs/SECURITY.md](docs/SECURITY.md#hosted-app-relayer)).
+  Campaign #5 stays open until 2027-01-10 00:00 UTC so you can try a pledge; get test tUSD8 from the QDay faucet.
 - **Live on Aevum testnet.** The [Campaign contract](https://explorer-test.qday.info/address/0x69C55160949e1A3F3D343f1d56ea488486Eba5c4)
   runs on chain 44005 with four campaigns. #1 met its goal and was withdrawn, #2 missed and was
   refunded, and #3 and #4 were each funded by a gasless pledge through the web app's relay route.

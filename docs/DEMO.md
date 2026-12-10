@@ -25,7 +25,8 @@ Read from the RPC on 2026-12-09 at block 5305916. Amounts in tUSD8.
   deploy and 3 profiles in [Campaign Profiles](#campaign-profiles), and 5 in the
   [video run](#video-demo-transactions).
 - **Setup, counted separately:** 1 transaction funding the hosted app's relayer with 0.05 tQDAY
-  (block 5295132, see [Hosted web app](#hosted-web-app)).
+  (block 5295132, see [Hosted web app](#hosted-web-app)), and 2 creating campaign #5 and setting
+  its profile (see [Open campaign for judges](#open-campaign-for-judges)).
 - **Pledges:** 6, totalling 2.2 tUSD8. Three standard (backer 1 on #1 and #2, backer 3 on #2) and
   three gasless by backer 2 (0.5 on #1, 0.1 on #3, 0.2 on #4). Backer 2 still has nonce 0 and
   0 tQDAY.
@@ -376,3 +377,39 @@ no transaction or relay request was sent from the hosted site.
 - `GET /api/relay/pledge?chainId=44005` returns `enabled: true` with the index 5 relayer and a
   balance of 0.05 tQDAY. `/api/relay` is the kit's Checkout relay and reports `not-configured`,
   as no Checkout is deployed for this app.
+
+## Open campaign for judges
+
+Campaign #5 is left open so anyone can try a pledge on the hosted app, in standard or gasless mode,
+with tUSD8 from the QDay faucet. These are setup transactions, not part of the 32 demo
+transactions, counted separately like the hosted relayer funding above. Both were sent on
+2026-12-10 by the beneficiary (demo mnemonic index 3,
+`0xAd77111961d6A359df3982C1fb4D0DEC77fA2fdE`) and confirmed with receipt status 1 by viem and by
+`cast receipt`.
+
+| What | Block | Gas | Tx |
+|---|---|---|---|
+| Setup, not one of the 32 demo transactions: beneficiary creates campaign #5, goal 5 tUSD8, deadline 1799539200 (2027-01-10 00:00:00 UTC), beneficiary itself | 5349992 | 76,773 | [`0x7a3ac0fd…0c4b1c`](https://explorer-test.qday.info/tx/0x7a3ac0fd347569c419be6a2165dee36269794b8f14412511add7e16ba70c4b1c) |
+| Setup, not one of the 32 demo transactions: beneficiary sets the profile of campaign #5 | 5350025 | 490,660 | [`0x5688fda2…a06d52`](https://explorer-test.qday.info/tx/0x5688fda2bebd2166dbe9886936fe44c4f9bc2d700c8940994712317c17a06d52) |
+
+What was checked:
+
+- Before sending: `campaignCount` was 4, the deadline is inside `MAX_DURATION` (365 days), and the
+  beneficiary held 0.0180557474 tQDAY against a worst case of about 0.0009 tQDAY for both
+  transactions plus a reserve for withdrawing #4 later.
+- The `CampaignCreated` event has id 5. `getCampaign(5)` returns goal 5000000, deadline
+  1799539200, the beneficiary above, pledged 0 and not withdrawn. `campaignCount` is now 5.
+- `getProfile(5)` returns the four fields below, each equal to what was sent, with `updatedAt`
+  1796904880, the block's timestamp.
+- Beneficiary after both: 0.0174883144 tQDAY, nonce 10. Nothing else was sent.
+- https://summitpay.vercel.app/campaigns/5 shows #5 as active, 0 of 5 tUSD8, with both pledge
+  modes offered and gasless enabled. Checked with headless Chromium, no wallet connected.
+
+**Campaign #5**
+
+| Field | Value |
+|---|---|
+| Title | SummitPay: try a pledge (testnet) |
+| Organizer | SummitPay demo |
+| Bio | An open testnet campaign for anyone who wants to try SummitPay. Pledge in standard mode (approve, then pledge, you pay gas) or gasless mode (sign once, a relayer pays gas) using tUSD8 from the QDay faucet. Test tokens only, no real funds. If the 5 tUSD8 goal is missed by the deadline, every backer can take their pledge back. |
+| Link | https://github.com/BhariGowda/Summitpay-QDay |
