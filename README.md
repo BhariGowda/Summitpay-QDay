@@ -6,7 +6,7 @@ All-or-nothing crowdfunding in tUSD8 on QDay Aevum testnet, with gasless pledges
 
 Demo video: [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM)
 
-![The SummitPay campaigns page on Aevum testnet: four campaigns, 2.2 tUSD8 pledged in total, one open for pledges and three that reached their goal](docs/screenshot-campaigns.png)
+![The SummitPay campaigns page on Aevum testnet: totals for four campaigns (2.2 tUSD8 pledged, one open, three goals reached), then the first two campaign cards: #4 EverestOrBust: Base Camp Kit, active with gasless pledges and 0.2 of 0.2 tUSD8 pledged, and #3 Demo campaign 3, withdrawn after 0.1 of 0.1 tUSD8](docs/screenshot-campaigns.png)
 
 - **Try it live: https://summitpay.vercel.app.** The web app, hosted on Vercel and reading the
   live testnet. Campaigns, profiles and history need no wallet. To pledge, connect a browser
@@ -31,7 +31,8 @@ Demo video: [Watch the 2-minute demo](https://youtu.be/Bu3yHFK7gfM)
 - **Tested.** SummitPay's own contracts have 87 local tests (unit, fuzz, invariant) and 16 fork
   tests against the live tUSD8 and the deployed Campaign, all passing. See [Tests](#tests).
 
-The campaign page, with its profile, terms and on-chain history:
+The page for campaign #4, captured while it was open for pledges, with its progress toward the
+goal, its terms and the pledge panel offering gasless and standard pledges:
 [docs/screenshot-detail.png](docs/screenshot-detail.png).
 
 ## Hackathon requirements
