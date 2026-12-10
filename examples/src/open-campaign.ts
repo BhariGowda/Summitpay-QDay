@@ -72,7 +72,7 @@ check(DEADLINE > head.timestamp + 29n * 86400n, "deadline is less than 29 days o
 check(DEADLINE <= head.timestamp + maxDuration, "deadline is past MAX_DURATION");
 console.log(`chain time ${head.timestamp} (${new Date(Number(head.timestamp) * 1000).toISOString()}), deadline ${DEADLINE} (${new Date(Number(DEADLINE) * 1000).toISOString()})`);
 
-const createData = encodeFunctionData({ abi: campaignAbi, functionName: "createCampaign", args: [GOAL, Number(DEADLINE), account.address] });
+const createData = encodeFunctionData({ abi: campaignAbi, functionName: "createCampaign", args: [GOAL, DEADLINE, account.address] });
 const createGas = resume ? 0n : ((await client.estimateGas({ account: account.address, to: campaign, data: createData })) * GAS_MARGIN) / 100n;
 const gasPrice = await client.getGasPrice();
 const balance = await client.getBalance({ address: account.address });
@@ -95,7 +95,7 @@ check(castStatus(createHash) === "0x1", "create: cast receipt not status 1");
 const [created] = parseEventLogs({ abi: campaignAbi, eventName: "CampaignCreated", logs: r1.logs });
 check(created && created.args.id === EXPECTED_ID, `create: CampaignCreated id ${created?.args.id}`);
 const c = await client.readContract({ address: campaign, abi: campaignAbi, functionName: "getCampaign", args: [EXPECTED_ID] });
-check(c.goal === GOAL && BigInt(c.deadline) === DEADLINE && getAddress(c.beneficiary) === account.address, "create: getCampaign does not match");
+check(c.goal === GOAL && c.deadline === DEADLINE && getAddress(c.beneficiary) === account.address, "create: getCampaign does not match");
 check(c.pledged === 0n && !c.withdrawn, "create: unexpected pledged/withdrawn");
 console.log(`  status 1 in block ${r1.blockNumber}, gas ${r1.gasUsed}  ${txUrl(createHash)}`);
 
