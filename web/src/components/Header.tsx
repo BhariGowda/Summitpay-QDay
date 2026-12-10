@@ -25,7 +25,17 @@ export function Header() {
   return (
     <>
       <header className="topbar">
-        <div className="shell">
+        <div className="testnet-strip" role="note" aria-label="Testnet notice">
+          <div className="shell">
+            <span className="testnet-dot" aria-hidden="true" />
+            <strong>Testnet</strong>
+            <span aria-hidden="true">·</span>
+            <span>test tokens only</span>
+            <span aria-hidden="true">·</span>
+            <span>no real funds</span>
+          </div>
+        </div>
+        <div className="shell topbar-main">
           <Link href="/campaigns" className="brand">
             <LogoMark />
             <span className="brand-name">SummitPay</span>

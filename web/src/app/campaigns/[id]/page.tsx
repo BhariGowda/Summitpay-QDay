@@ -11,6 +11,8 @@ import { PledgePanel } from "@/components/campaign/PledgePanel";
 import { CampaignHistory, ProfileCard, ProfileForm, ProfileText } from "@/components/campaign/Profile";
 import { SettlePanel } from "@/components/campaign/SettlePanel";
 import { LiabilityText, StatusPill } from "@/components/campaign/ui";
+import { Altitude, MountainArt } from "@/components/campaign/art";
+import { TrustPanel } from "@/components/Trust";
 import { countdown, deadlineText, statusOf } from "@/lib/campaign";
 
 export default function CampaignPage() {
@@ -71,17 +73,28 @@ export default function CampaignPage() {
 
   return (
     <main className="shell">
-      <div className="page-head">
-        <div>
+      <section className="detail-hero" aria-labelledby="campaign-title">
+        <div className="detail-cover" aria-hidden="true">
+          <MountainArt seed={c.id.toString()} anchorTop />
+        </div>
+        <div className="detail-head">
           <p className="eyebrow">
             <Link href="/campaigns" style={{ color: "inherit" }}>
               Campaigns
             </Link>{" "}
             / #{c.id.toString()}
           </p>
-          <h1 style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, overflowWrap: "anywhere" }}>
-            {profile ? <ProfileText value={profile.title} /> : `Campaign #${c.id.toString()}`} {status && <StatusPill status={status} />}
+          <h1 id="campaign-title" className="detail-title">
+            {profile ? <ProfileText value={profile.title} /> : `Campaign #${c.id.toString()}`}
           </h1>
+          <div className="detail-badges">
+            {status && <StatusPill status={status} />}
+            {status === "active" && (
+              <span className="badge-gasless" title="Accepts gasless EIP-3009 pledges">
+                Gasless
+              </span>
+            )}
+          </div>
           {profile?.organizer && (
             <p className="profile-by">
               by <ProfileText value={profile.organizer} /> <span className="fine">(as stated by the beneficiary)</span>
@@ -94,108 +107,107 @@ export default function CampaignPage() {
             {status === "failed" && "The goal was missed. Every backer can take back exactly what they pledged."}
           </p>
         </div>
-        <div className="score">
-          <span className="score-num">
-            {pct.toFixed(pct < 10 ? 1 : 0)}
-            <small>%</small>
-          </span>
-          <span className="fine">of the goal pledged</span>
-        </div>
-      </div>
+      </section>
 
-      <div className="row">
-        <section className="card stack" aria-label="Terms" style={{ flex: "1 1 340px" }}>
-          <h2>Terms</h2>
-          <div className="progress" aria-hidden="true">
-            <span className={status === "failed" ? "bad" : c.pledged >= c.goal ? "good" : ""} style={{ width: `${Math.min(pct, 100)}%` }} />
-          </div>
-          <dl className="kv">
-            <dt>Goal</dt>
-            <dd>{fmt(c.goal)}</dd>
-            <dt>Pledged</dt>
-            <dd>{fmt(c.pledged)}</dd>
-            <dt>Deadline</dt>
-            <dd>
-              {deadlineText(c.deadline)}
-              {now !== null && now < c.deadline ? ` · ${countdown(c.deadline, now)} left` : ""}
-            </dd>
-            <dt>Beneficiary</dt>
-            <dd>
-              {contract.hasExplorer ? (
-                <a href={addressUrl(c.beneficiary)} target="_blank" rel="noreferrer">
-                  {c.beneficiary}
-                </a>
-              ) : (
-                c.beneficiary
-              )}
-            </dd>
-            {status === "failed" && (
-              <>
-                <dt>Still owed</dt>
-                <dd>
-                  <LiabilityText c={c} decimals={contract.decimals} symbol={contract.symbol} />
-                </dd>
-              </>
-            )}
-            {status === "successful" && (
-              <>
-                <dt>Still owed</dt>
-                <dd>{fmt(c.pledged)} to the beneficiary</dd>
-              </>
-            )}
-            {account && (
-              <>
-                <dt>Your pledge</dt>
-                <dd>{myPledge.data !== undefined ? fmt(myPledge.data) : "…"}</dd>
-              </>
-            )}
-          </dl>
-          {status === "failed" && (
-            <p className="fine">
-              &ldquo;Pledged&rdquo; is the total ever pledged and does not go down when backers refund. &ldquo;Still owed&rdquo; adds up{" "}
-              <code>pledgeOf</code> for every backer.
-            </p>
-          )}
-        </section>
-
-        <div className="stack" style={{ flex: "1.3 1 420px" }}>
-          {status === "active" && <PledgePanel c={c} now={now} onPledged={refresh} />}
-          {status && status !== "active" && <SettlePanel c={c} status={status} myPledge={account ? myPledge.data : undefined} onSettled={refresh} />}
-        </div>
-      </div>
-
-      <div className="row" style={{ marginTop: 20 }}>
-        <div className="stack" style={{ flex: "1 1 340px" }}>
-          <ProfileCard profile={prof.profile} enabled={prof.enabled} error={prof.error} />
-          {prof.enabled && isBeneficiary && (
-            <section className="card stack" aria-label="Edit profile">
-              {editing ? (
-                <ProfileForm
-                  c={c}
-                  initial={profile ? { title: profile.title, organizer: profile.organizer, bio: profile.bio, link: profile.link } : undefined}
-                  intro={<h2>{profile ? "Edit profile" : "Add a profile"}</h2>}
-                  submitLabel="Save profile"
-                  onSaved={() => {
-                    void prof.refetch();
-                    setHistoryKey((k) => k + 1);
-                  }}
-                  onCancel={() => setEditing(false)}
-                  cancelLabel="Close"
-                />
-              ) : (
+      <div className="detail-grid">
+        <div className="detail-main">
+          <section className="card stack altitude-card" aria-label="Terms">
+            <h2>The climb</h2>
+            <Altitude pledged={c.pledged} goal={c.goal} status={status} pct={pct} amount={fmt} size="lg" />
+            <dl className="kv">
+              <dt>Goal</dt>
+              <dd>{fmt(c.goal)}</dd>
+              <dt>Pledged</dt>
+              <dd>
+                {fmt(c.pledged)} ({pct.toFixed(pct < 10 ? 1 : 0)}%)
+              </dd>
+              <dt>Deadline</dt>
+              <dd>
+                {deadlineText(c.deadline)}
+                {now !== null && now < c.deadline ? ` · ${countdown(c.deadline, now)} left` : ""}
+              </dd>
+              <dt>Beneficiary</dt>
+              <dd>
+                {contract.hasExplorer ? (
+                  <a href={addressUrl(c.beneficiary)} target="_blank" rel="noreferrer">
+                    {c.beneficiary}
+                  </a>
+                ) : (
+                  c.beneficiary
+                )}
+              </dd>
+              {status === "failed" && (
                 <>
-                  <p style={{ color: "var(--text-muted)" }}>You are this campaign&apos;s beneficiary. You can {profile ? "edit" : "add"} its profile at any time.</p>
-                  <button type="button" className="btn secondary" onClick={() => setEditing(true)}>
-                    {profile ? "Edit profile" : "Add a profile"}
-                  </button>
+                  <dt>Still owed</dt>
+                  <dd>
+                    <LiabilityText c={c} decimals={contract.decimals} symbol={contract.symbol} />
+                  </dd>
                 </>
               )}
-            </section>
-          )}
+              {status === "successful" && (
+                <>
+                  <dt>Still owed</dt>
+                  <dd>{fmt(c.pledged)} to the beneficiary</dd>
+                </>
+              )}
+              {account && (
+                <>
+                  <dt>Your pledge</dt>
+                  <dd>{myPledge.data !== undefined ? fmt(myPledge.data) : "…"}</dd>
+                </>
+              )}
+            </dl>
+            {status === "failed" && (
+              <p className="fine">
+                &ldquo;Pledged&rdquo; is the total ever pledged and does not go down when backers refund. &ldquo;Still owed&rdquo; adds up{" "}
+                <code>pledgeOf</code> for every backer.
+              </p>
+            )}
+          </section>
+
+          <div className="detail-about stack">
+            <ProfileCard profile={prof.profile} enabled={prof.enabled} error={prof.error} />
+            {prof.enabled && isBeneficiary && (
+              <section className="card stack" aria-label="Edit profile">
+                {editing ? (
+                  <ProfileForm
+                    c={c}
+                    initial={profile ? { title: profile.title, organizer: profile.organizer, bio: profile.bio, link: profile.link } : undefined}
+                    intro={<h2>{profile ? "Edit profile" : "Add a profile"}</h2>}
+                    submitLabel="Save profile"
+                    onSaved={() => {
+                      void prof.refetch();
+                      setHistoryKey((k) => k + 1);
+                    }}
+                    onCancel={() => setEditing(false)}
+                    cancelLabel="Close"
+                  />
+                ) : (
+                  <>
+                    <p style={{ color: "var(--text-muted)" }}>You are this campaign&apos;s beneficiary. You can {profile ? "edit" : "add"} its profile at any time.</p>
+                    <button type="button" className="btn secondary" onClick={() => setEditing(true)}>
+                      {profile ? "Edit profile" : "Add a profile"}
+                    </button>
+                  </>
+                )}
+              </section>
+            )}
+          </div>
+
+          <div className="detail-history">
+            <CampaignHistory c={c} refreshKey={historyKey} />
+          </div>
         </div>
-        <div className="stack" style={{ flex: "1.3 1 420px" }}>
-          <CampaignHistory c={c} refreshKey={historyKey} />
-        </div>
+
+        <aside className="detail-side" aria-label="Pledge and trust">
+          <div className="detail-action stack">
+            {status === "active" && <PledgePanel c={c} now={now} onPledged={refresh} />}
+            {status && status !== "active" && <SettlePanel c={c} status={status} myPledge={account ? myPledge.data : undefined} onSettled={refresh} />}
+          </div>
+          <div className="detail-trust">
+            <TrustPanel compact />
+          </div>
+        </aside>
       </div>
     </main>
   );

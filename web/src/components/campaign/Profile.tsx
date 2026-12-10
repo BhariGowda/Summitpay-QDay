@@ -7,7 +7,7 @@ import { useAccount, useConfig } from "wagmi";
 import { simulateContract, waitForTransactionReceipt, writeContract } from "wagmi/actions";
 import type { CampaignInfo } from "@/lib/campaign";
 import { explain } from "@/lib/errors";
-import { campaignHistory, peekHistory } from "@/lib/history";
+import { campaignHistory, peekHistory, type HistoryItem, type HistoryKind } from "@/lib/history";
 import { byteLength, checkProfile, PROFILE_LIMITS, safeLink, type CampaignProfile, type ProfileInput } from "@/lib/profile";
 import { useCampaignContract } from "./hooks";
 import { TxLink, TxList, type SessionTx } from "./ui";
@@ -63,8 +63,8 @@ export function ProfileCard({
   error: Error | null;
 }) {
   return (
-    <section className="card stack" aria-label="Profile">
-      <h2>About</h2>
+    <section className="card stack about-card" aria-label="Profile">
+      <h2>About the expedition</h2>
       {!enabled && <p className="fine">Profiles are not available on this network.</p>}
       {enabled && error && <p className="fine">Couldn&apos;t read the profile. The campaign terms below come straight from Campaign and are unaffected.</p>}
       {enabled && !error && profile === undefined && <p className="fine">Reading profile…</p>}
@@ -245,6 +245,16 @@ export function ProfileForm({
   );
 }
 
+const kindLabel: Record<HistoryKind, string> = {
+  created: "Expedition created",
+  pledged: "Pledge",
+  gasless: "Gasless pledge",
+  withdrawn: "Summit: funds withdrawn",
+  refunded: "Refund",
+  profile: "Profile updated",
+};
+const pledges = (items: HistoryItem[]) => items.filter((t) => t.kind === "pledged" || t.kind === "gasless").length;
+
 /** Every transaction that touched this campaign, from events, each linked to the explorer. */
 export function CampaignHistory({ c, refreshKey }: { c: CampaignInfo; refreshKey: number }) {
   const contract = useCampaignContract();
@@ -275,7 +285,14 @@ export function CampaignHistory({ c, refreshKey }: { c: CampaignInfo; refreshKey
   return (
     <section className="card stack" aria-label="Transaction history">
       <div className="row-between" style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-        <h2>Transaction history</h2>
+        <div>
+          <h2>Route log</h2>
+          {q.data && q.data.length > 0 && (
+            <p className="fine num">
+              {pledges(q.data)} pledge{pledges(q.data) === 1 ? "" : "s"}, {q.data.filter((t) => t.kind === "gasless").length} gasless · newest first
+            </p>
+          )}
+        </div>
         <button type="button" className="btn small secondary" disabled={q.isFetching} onClick={() => setManual((m) => m + 1)}>
           {q.isFetching ? "Reading…" : "Refresh"}
         </button>
@@ -284,17 +301,21 @@ export function CampaignHistory({ c, refreshKey }: { c: CampaignInfo; refreshKey
       {!q.error && !q.data && <p className="fine">Reading events from the chain… {progress ? `${progress}%` : ""}</p>}
       {q.data && q.data.length === 0 && <p className="fine">No transactions found.</p>}
       {q.data && q.data.length > 0 && (
-        <ul className="tx-list" aria-label="Campaign transactions">
+        <ol className="timeline" aria-label="Campaign transactions">
           {q.data.map((t) => (
-            <li key={`${t.hash}-${t.logIndex}`}>
-              <span className="tx-state confirmed">Confirmed</span>
-              <span className="tx-label">
-                {t.label} · block {t.block.toLocaleString("en-US")}
-              </span>
-              <TxLink hash={t.hash} hasExplorer={contract.hasExplorer} />
+            <li key={`${t.hash}-${t.logIndex}`} className={`timeline-item ${t.kind}`}>
+              <span className="timeline-dot" aria-hidden="true" />
+              <div className="timeline-body">
+                <span className="timeline-kind">{kindLabel[t.kind]}</span>
+                <span className="timeline-label">{t.label}</span>
+                <span className="timeline-meta">
+                  <span className="tx-state confirmed">Confirmed</span> <span className="num">block {t.block.toLocaleString("en-US")}</span> ·{" "}
+                  <TxLink hash={t.hash} hasExplorer={contract.hasExplorer} />
+                </span>
+              </div>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
       <p className="fine">
         From Campaign{net.campaignProfiles ? " and CampaignProfiles" : ""} events.{" "}
